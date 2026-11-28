@@ -1,9 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
+import { useUserStore } from "@/store/userStore";
 import { useAuth } from "@clerk/expo";
+import { Ionicons } from "@expo/vector-icons";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { Redirect, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -13,24 +16,17 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StatusBar,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useUserStore } from "@/store/userStore";
 
-const categories = [
-  { label: "Housing", icon: "home-outline" },
-  { label: "Electronics", icon: "phone-portrait-outline" },
-  { label: "Fashion", icon: "shirt-outline" },
-  { label: "Other", icon: "grid-outline" },
-] as const;
+const categories = ["Housing", "Electronics", "Fashion", "Other"] as const;
 
 type ListingForm = {
   title: string;
-  category: (typeof categories)[number]["label"];
+  category: (typeof categories)[number];
   description: string;
   address: string;
   city: string;
@@ -75,6 +71,8 @@ async function responseError(response: Response, fallback: string) {
 export default function CreateScreen() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
   const isSeller = useUserStore((state) => state.isSeller);
   const isSynced = useUserStore((state) => state.isSynced);
   const [form, setForm] = useState<ListingForm>(initialForm);
@@ -84,8 +82,8 @@ export default function CreateScreen() {
 
   if (!isLoaded || (isSignedIn && !isSynced)) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator color="#182a3b" />
+      <SafeAreaView className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator color={isDark ? "#EEEEF0" : "#161616"} />
       </SafeAreaView>
     );
   }
@@ -96,15 +94,20 @@ export default function CreateScreen() {
 
   if (!isSeller) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50" edges={["top"]}>
+      <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+        <StatusBar style={isDark ? "light" : "dark"} />
         <View className="flex-1 items-center justify-center px-8">
-          <View className="h-16 w-16 items-center justify-center rounded-full bg-[#EAF4F1]">
-            <Ionicons name="storefront-outline" size={30} color="#15705B" />
+          <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-soft">
+            <Ionicons
+              name="storefront-outline"
+              size={30}
+              color={isDark ? "#8BC5B3" : "#52736A"}
+            />
           </View>
-          <Text className="mt-5 text-center text-xl font-bold text-[#101114]">
+          <Text className="mt-5 text-center text-xl font-bold text-foreground">
             Only sellers can create listings
           </Text>
-          <Text className="mt-2 text-center text-base leading-6 text-slate-600">
+          <Text className="mt-2 text-center text-base leading-6 text-muted">
             Switch to a seller account to access the create-listing function.
           </Text>
         </View>
@@ -120,13 +123,19 @@ export default function CreateScreen() {
   const pickPhotos = async () => {
     const remainingSlots = 6 - photos.length;
     if (remainingSlots === 0) {
-      Alert.alert("Photo limit reached", "A listing can have up to six photos.");
+      Alert.alert(
+        "Photo limit reached",
+        "A listing can have up to six photos.",
+      );
       return;
     }
 
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert("Photo access needed", "Allow photo access to add listing images.");
+      Alert.alert(
+        "Photo access needed",
+        "Allow photo access to add listing images.",
+      );
       return;
     }
 
@@ -163,7 +172,10 @@ export default function CreateScreen() {
       updateForm("latitude", currentLocation.coords.latitude.toFixed(7));
       updateForm("longitude", currentLocation.coords.longitude.toFixed(7));
     } catch {
-      Alert.alert("Location unavailable", "Try again or enter the coordinates manually.");
+      Alert.alert(
+        "Location unavailable",
+        "Try again or enter the coordinates manually.",
+      );
     } finally {
       setDetectingLocation(false);
     }
@@ -186,7 +198,9 @@ export default function CreateScreen() {
       body: uploadBody,
     });
     if (!response.ok) {
-      throw new Error(await responseError(response, "Unable to upload a photo"));
+      throw new Error(
+        await responseError(response, "Unable to upload a photo"),
+      );
     }
 
     const body = (await response.json()) as { secure_url?: string };
@@ -216,7 +230,10 @@ export default function CreateScreen() {
       });
       if (!signatureResponse.ok) {
         throw new Error(
-          await responseError(signatureResponse, "Unable to prepare photo uploads"),
+          await responseError(
+            signatureResponse,
+            "Unable to prepare photo uploads",
+          ),
         );
       }
 
@@ -255,59 +272,62 @@ export default function CreateScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FAFAFA" />
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <StatusBar style={isDark ? "light" : "dark"} />
       <KeyboardAvoidingView
         behavior={Platform.select({ ios: "padding", default: undefined })}
         className="flex-1"
       >
-        <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
-          <Text className="text-[25px] font-bold tracking-[-0.6px] text-[#101114]">
-            Create a listing
-          </Text>
-          <Pressable
-            accessibilityLabel="Close create listing"
-            onPress={() => router.replace("/")}
-            className="h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm shadow-black/10"
-          >
-            <Ionicons name="close" size={22} color="#334155" />
-          </Pressable>
-        </View>
-
         <ScrollView
           contentContainerClassName="px-5 pb-32 pt-6"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View className="flex-row items-center justify-between">
-            <Text className="text-base font-bold text-[#101114]">Photos</Text>
-            <Text className="px-3 py-1.5 text-base font-semibold text-[#101114]">
+            <Text className="text-base font-bold text-foreground">Photos</Text>
+            <Text className="px-3 py-1.5 text-base font-semibold text-foreground">
               {photos.length} / 6
             </Text>
           </View>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mt-4"
+          >
             <View className="flex-row gap-3 pr-5">
               <Pressable
                 accessibilityLabel="Add listing photos"
                 disabled={photos.length === 6}
                 onPress={() => void pickPhotos()}
-                className={`h-28 w-28 items-center justify-center rounded-3xl border-2 border-dashed border-gray-400 bg-gray-100 ${photos.length === 6 ? "opacity-40" : ""}`}
+                className={`h-28 w-28 items-center justify-center rounded-3xl border-2 border-dashed border-border bg-surface ${photos.length === 6 ? "opacity-40" : ""}`}
               >
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-                  <Ionicons name="camera-outline" size={21} color="#15705B" />
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
+                  <Ionicons
+                    name="camera-outline"
+                    size={21}
+                    color={isDark ? "#8BC5B3" : "#52736A"}
+                  />
                 </View>
-                <Text className="mt-2 text-xs font-semibold text-[#101114]">
+                <Text className="mt-2 text-xs font-semibold text-foreground">
                   Add photo
                 </Text>
               </Pressable>
               {photos.map((photo, index) => (
-                <View key={`${photo.uri}-${index}`} className="h-28 w-28 overflow-hidden rounded-3xl bg-[#F1F3F5]">
-                  <Image source={{ uri: photo.uri }} className="h-full w-full" />
+                <View
+                  key={`${photo.uri}-${index}`}
+                  className="h-28 w-28 overflow-hidden rounded-3xl bg-primary-soft"
+                >
+                  <Image
+                    source={{ uri: photo.uri }}
+                    className="h-full w-full"
+                  />
                   <Pressable
                     accessibilityLabel={`Remove photo ${index + 1}`}
                     onPress={() =>
-                      setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))
+                      setPhotos((current) =>
+                        current.filter((_, photoIndex) => photoIndex !== index),
+                      )
                     }
                     className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full bg-black/70"
                   >
@@ -318,23 +338,37 @@ export default function CreateScreen() {
             </View>
           </ScrollView>
 
-          <FormTextInput label="Title" value={form.title} onChangeText={(value) => updateForm("title", value)} placeholder="Give your listing a clear title" />
+          <FormTextInput
+            label="Title"
+            value={form.title}
+            onChangeText={(value) => updateForm("title", value)}
+            placeholder="Give your listing a clear title"
+          />
 
           <View className="mt-6">
-            <Text className="text-base font-bold text-[#101114]">Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3">
+            <Text className="text-base font-bold text-foreground">
+              Category
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mt-3"
+            >
               <View className="flex-row gap-3 pr-5">
                 {categories.map((category) => {
-                  const selected = form.category === category.label;
+                  const selected = form.category === category;
                   return (
                     <Pressable
-                      key={category.label}
-                      onPress={() => updateForm("category", category.label)}
-                      className={`min-w-[104px] items-center rounded-2xl border px-3 py-3.5 ${selected ? "border-[#15705B] bg-[#EAF4F1]" : "border-gray-200 bg-white"}`}
+                      key={category}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => updateForm("category", category)}
+                      className={`min-h-10 items-center justify-center rounded-full px-5 ${selected ? "bg-[#1ED760]" : "bg-surface"}`}
                     >
-                      <Ionicons name={category.icon} size={21} color={selected ? "#15705B" : "#64748B"} />
-                      <Text className={`mt-1.5 text-xs font-semibold ${selected ? "text-[#15705B]" : "text-slate-600"}`}>
-                        {category.label}
+                      <Text
+                        className={`text-base font-semibold ${selected ? "text-[#111111]" : "text-foreground"}`}
+                      >
+                        {category}
                       </Text>
                     </Pressable>
                   );
@@ -343,23 +377,72 @@ export default function CreateScreen() {
             </ScrollView>
           </View>
 
-          <FormTextInput label="Description" value={form.description} onChangeText={(value) => updateForm("description", value)} placeholder="Describe your property or item..." multiline />
-          <FormTextInput label="Address" value={form.address} onChangeText={(value) => updateForm("address", value)} placeholder="e.g. Hilltop junction" />
-          <FormTextInput label="City" value={form.city} onChangeText={(value) => updateForm("city", value)} placeholder="e.g. Nsukka" />
-          <FormTextInput label="Price" value={form.price} onChangeText={(value) => updateForm("price", value)} placeholder="e.g. 120000" keyboardType="decimal-pad" />
-          <FormTextInput label="Mobile Number" value={form.contactPhone} onChangeText={(value) => updateForm("contactPhone", value)} placeholder="e.g. 09134859402" keyboardType="phone-pad" />
-          <FormTextInput label="WhatsApp Number" value={form.contactWhatsapp} onChangeText={(value) => updateForm("contactWhatsapp", value)} placeholder="e.g. 09134859402" keyboardType="phone-pad" />
+          <FormTextInput
+            label="Description"
+            value={form.description}
+            onChangeText={(value) => updateForm("description", value)}
+            placeholder="Describe your property or item..."
+            multiline
+          />
+          <FormTextInput
+            label="Address"
+            value={form.address}
+            onChangeText={(value) => updateForm("address", value)}
+            placeholder="e.g. Hilltop junction"
+          />
+          <FormTextInput
+            label="City"
+            value={form.city}
+            onChangeText={(value) => updateForm("city", value)}
+            placeholder="e.g. Nsukka"
+          />
+          <FormTextInput
+            label="Price"
+            value={form.price}
+            onChangeText={(value) => updateForm("price", value)}
+            placeholder="e.g. 120000"
+            keyboardType="decimal-pad"
+          />
+          <FormTextInput
+            label="Mobile Number"
+            value={form.contactPhone}
+            onChangeText={(value) => updateForm("contactPhone", value)}
+            placeholder="e.g. 09134859402"
+            keyboardType="phone-pad"
+          />
+          <FormTextInput
+            label="WhatsApp Number"
+            value={form.contactWhatsapp}
+            onChangeText={(value) => updateForm("contactWhatsapp", value)}
+            placeholder="e.g. 09134859402"
+            keyboardType="phone-pad"
+          />
 
           <View className="mb-3 mt-6">
             <View className="flex-row items-center justify-between">
-              <Text className="text-base font-bold text-gray-800">Coordinates</Text>
+              <Text className="text-base font-bold text-foreground">
+                Coordinates
+              </Text>
               <Pressable
                 disabled={detectingLocation}
                 onPress={() => void detectLocation()}
-                className="flex-row items-center gap-1 rounded-full bg-blue-50 px-3 py-1.5"
+                className="flex-row items-center gap-1 rounded-full bg-primary-soft px-3 py-1.5"
               >
-                {detectingLocation ? <ActivityIndicator size="small" color="#2563EB" /> : <Ionicons name="locate-outline" size={16} color="#2563EB" />}
-                <Text className="text-sm font-bold text-[#2563EB]">
+                {detectingLocation ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={isDark ? "#93B4F4" : "#2563EB"}
+                  />
+                ) : (
+                  <Ionicons
+                    name="locate-outline"
+                    size={16}
+                    color={isDark ? "#93B4F4" : "#2563EB"}
+                  />
+                )}
+                <Text
+                  className={`text-sm font-bold ${isDark ? "text-[#93B4F4]" : "text-[#2563EB]"}`}
+                >
                   {detectingLocation ? "Detecting..." : "Detect location"}
                 </Text>
               </Pressable>
@@ -368,29 +451,35 @@ export default function CreateScreen() {
               <TextInput
                 value={form.latitude}
                 onChangeText={(value) => updateForm("latitude", value)}
-                className="flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-base text-[#101114]"
+                className="flex-1 rounded-2xl border border-border bg-surface px-4 py-4 text-base text-foreground"
                 placeholder="Latitude"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={isDark ? "#99999E" : "#808084"}
                 keyboardType="numbers-and-punctuation"
               />
               <TextInput
                 value={form.longitude}
                 onChangeText={(value) => updateForm("longitude", value)}
-                className="flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-base text-[#101114]"
+                className="flex-1 rounded-2xl border border-border bg-surface px-4 py-4 text-base text-foreground"
                 placeholder="Longitude"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={isDark ? "#99999E" : "#808084"}
                 keyboardType="numbers-and-punctuation"
               />
             </View>
           </View>
+          <Pressable
+            disabled={isPosting}
+            onPress={() => void postListing()}
+            className={`mt-3 mb-3 min-h-12 items-center justify-center rounded-full bg-foreground ${isPosting ? "opacity-60" : ""}`}
+          >
+            {isPosting ? (
+              <ActivityIndicator color={isDark ? "#080809" : "#F7F7F8"} />
+            ) : (
+              <Text className="text-base font-semibold text-background">
+                Post listing
+              </Text>
+            )}
+          </Pressable>
         </ScrollView>
-        <Pressable
-          disabled={isPosting}
-          onPress={() => void postListing()}
-          className={`mx-5 mb-3 min-h-[60px] items-center justify-center rounded-full bg-[#182a3b] ${isPosting ? "opacity-60" : ""}`}
-        >
-          {isPosting ? <ActivityIndicator color="#fff" /> : <Text className="text-base font-bold text-white">Post listing</Text>}
-        </Pressable>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -408,15 +497,19 @@ function FormTextInput({
   keyboardType?: "decimal-pad" | "phone-pad";
   multiline?: boolean;
 }) {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
   return (
     <View className="mb-3 mt-3">
-      <Text className="mb-1.5 text-base font-bold text-gray-800">{label}</Text>
+      <Text className="mb-1.5 text-base font-bold text-foreground">
+        {label}
+      </Text>
       <TextInput
         {...inputProps}
         multiline={multiline}
         textAlignVertical={multiline ? "top" : "center"}
-        placeholderTextColor="#94A3B8"
-        className={`mt-3 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-base text-[#101114] shadow-sm shadow-black/5 ${multiline ? "h-28" : ""}`}
+        placeholderTextColor={isDark ? "#99999E" : "#808084"}
+        className={`mt-3 rounded-2xl border border-border bg-surface px-4 py-4 text-base text-foreground shadow-sm shadow-black/5 ${multiline ? "h-28" : ""}`}
       />
     </View>
   );

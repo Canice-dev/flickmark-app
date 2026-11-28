@@ -55,7 +55,15 @@
         }
       ],
       "@clerk/expo",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "flickmart",
+          "organization": "canice-dev-teams"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -196,7 +196,6 @@ export default function SearchScreen() {
   );
   const [listings, setListings] = useState<Listing[]>([]);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<SearchFilters>(defaultSearchFilters);
   const [isLoading, setIsLoading] = useState(true);
@@ -232,13 +231,10 @@ export default function SearchScreen() {
 
     return listings.filter((listing) => {
       const matchesCategory =
-        category === "All" || listing.category === category;
+        filters.category === "All" || listing.category === filters.category;
       const listingPrice = Number(listing.price);
       const matchesMinPrice = !filters.minPrice || listingPrice >= minPrice;
       const matchesMaxPrice = !filters.maxPrice || listingPrice <= maxPrice;
-      const matchesAvailability =
-        filters.availability === "all" ||
-        listing.status === filters.availability;
       const searchableText = [
         listing.title,
         listing.category,
@@ -252,16 +248,44 @@ export default function SearchScreen() {
         matchesCategory &&
         matchesMinPrice &&
         matchesMaxPrice &&
-        matchesAvailability &&
         (!normalizedQuery || searchableText.includes(normalizedQuery))
       );
     });
-  }, [category, filters, listings, query]);
+  }, [filters, listings, query]);
+
+  const getResultCount = useCallback(
+    (candidateFilters: SearchFilters) => {
+      const normalizedQuery = query.trim().toLowerCase();
+      const minPrice = Number(candidateFilters.minPrice);
+      const maxPrice = Number(candidateFilters.maxPrice);
+
+      return listings.filter((listing) => {
+        const listingPrice = Number(listing.price);
+        const searchableText = [
+          listing.title,
+          listing.category,
+          listing.address,
+          listing.city,
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        return (
+          (candidateFilters.category === "All" ||
+            listing.category === candidateFilters.category) &&
+          (!candidateFilters.minPrice || listingPrice >= minPrice) &&
+          (!candidateFilters.maxPrice || listingPrice <= maxPrice) &&
+          (!normalizedQuery || searchableText.includes(normalizedQuery))
+        );
+      }).length;
+    },
+    [listings, query],
+  );
 
   const activeSearchCount = [
     filters.minPrice,
     filters.maxPrice,
-    filters.availability !== "all",
+    filters.category !== "All",
   ].filter(Boolean).length;
 
   const renderResult: ListRenderItem<Listing> = useCallback(
@@ -341,7 +365,7 @@ export default function SearchScreen() {
               className="mt-6"
               contentContainerStyle={{ gap: 10, paddingRight: 20 }}
               renderItem={({ item: categoryItem }) => {
-                const selected = categoryItem.category === category;
+                const selected = categoryItem.category === filters.category;
                 return (
                   <Pressable
                     accessibilityRole="button"
@@ -352,7 +376,12 @@ export default function SearchScreen() {
                         ? "bg-[#1ED760]"
                         : "bg-surface"
                     }`}
-                    onPress={() => setCategory(categoryItem.category)}
+                    onPress={() =>
+                      setFilters((value) => ({
+                        ...value,
+                        category: categoryItem.category,
+                      }))
+                    }
                   >
                     <Text
                       className={`text-base ${
@@ -422,6 +451,8 @@ export default function SearchScreen() {
       <FilterModal
         visible={showFilters}
         filters={filters}
+        prices={listings.map((listing) => Number(listing.price))}
+        getResultCount={getResultCount}
         onClose={() => setShowFilters(false)}
         onApply={setFilters}
       />

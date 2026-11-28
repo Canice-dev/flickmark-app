@@ -5,7 +5,8 @@ import FilterModal, {
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useColorScheme } from "nativewind";
+import { StatusBar } from "expo-status-bar";
+import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -29,7 +30,34 @@ type Listing = {
   status: "active" | "sold";
 };
 
-const categories = ["All", "Housing", "Electronics", "Fashion", "Other"];
+const categories = [
+  { label: "All", category: "All" },
+  { label: "Homes", category: "Housing" },
+  { label: "Electronics", category: "Electronics" },
+  { label: "Fashion", category: "Fashion" },
+  { label: "Others", category: "Other" },
+];
+
+function toHexColor(channels: unknown, fallback: string) {
+  if (typeof channels !== "string") return fallback;
+  const values = channels.trim().split(/\s+/).map(Number);
+  if (values.length !== 3 || values.some((value) => !Number.isFinite(value))) {
+    return fallback;
+  }
+  return `#${values.map((value) => Math.max(0, Math.min(255, value)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function useThemeColor(
+  variable: string,
+  lightFallback: string,
+  darkFallback: string,
+) {
+  const { colorScheme } = useColorScheme();
+  return toHexColor(
+    useUnstableNativeVariable(variable),
+    colorScheme === "dark" ? darkFallback : lightFallback,
+  );
+}
 
 function formatPrice(price: string) {
   const amount = Number(price);
@@ -160,7 +188,12 @@ function ListingCardSkeleton() {
 
 export default function SearchScreen() {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const mutedColor = useThemeColor("--color-muted", "#808084", "#99999E");
+  const foregroundColor = useThemeColor(
+    "--color-foreground",
+    "#161616",
+    "#EEEEF0",
+  );
   const [listings, setListings] = useState<Listing[]>([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
@@ -238,30 +271,31 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <FlatList
         data={results}
         renderItem={renderResult}
         keyExtractor={(listing) => listing.id}
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="px-5 pb-10"
+        contentContainerClassName="px-5 pb-10 pt-3"
         refreshing={isRefreshing}
         onRefresh={() => void loadListings(true)}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
-            <View className="flex-row items-center rounded-full border border-border bg-surface px-4">
+            <View className="min-h-14 flex-row items-center rounded-full bg-surface px-4">
               <Ionicons
                 name="search-outline"
                 size={21}
-                color={isDark ? "#A5AEA9" : "#68736F"}
+                color={mutedColor}
               />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search listings"
-                placeholderTextColor={isDark ? "#858F8A" : "#98A29E"}
+                placeholder="Search homes, phones, fashion..."
+                placeholderTextColor={mutedColor}
                 returnKeyType="search"
-                className="ml-3 h-14 flex-1 text-[15px] text-foreground"
+                className="ml-3 h-14 flex-1 text-[14px] text-foreground"
                 accessibilityLabel="Search listings"
               />
               {query.length > 0 && (
@@ -274,20 +308,20 @@ export default function SearchScreen() {
                   <Ionicons
                     name="close"
                     size={17}
-                    color={isDark ? "#A5AEA9" : "#68736F"}
+                    color={mutedColor}
                   />
                 </Pressable>
               )}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Open filters"
-                className="relative ml-1 h-10 w-10 items-center justify-center"
+                className="relative ml-1 h-9 w-9 items-center justify-center rounded-full bg-primary-soft"
                 onPress={() => setShowFilters(true)}
               >
                 <Ionicons
                   name="options-outline"
-                  size={20}
-                  color={isDark ? "#CBD2CE" : "#52605B"}
+                  size={18}
+                  color={foregroundColor}
                 />
                 {activeSearchCount > 0 && (
                   <View className="absolute right-0 top-0 h-4 w-4 items-center justify-center rounded-full bg-[#D95757]">
@@ -303,28 +337,29 @@ export default function SearchScreen() {
               data={categories}
               horizontal
               showsHorizontalScrollIndicator={false}
-              keyExtractor={(item) => item}
-              className="mt-4"
-              contentContainerStyle={{ gap: 8, paddingRight: 20 }}
-              renderItem={({ item }) => {
-                const selected = item === category;
+              keyExtractor={(item) => item.category}
+              className="mt-6"
+              contentContainerStyle={{ gap: 10, paddingRight: 20 }}
+              renderItem={({ item: categoryItem }) => {
+                const selected = categoryItem.category === category;
                 return (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    className={`rounded-full px-4 py-2.5 ${
+                    accessibilityLabel={`Browse ${categoryItem.label}`}
+                    className={`min-h-10 items-center justify-center rounded-full px-5 ${
                       selected
-                        ? "bg-[#183C35] dark:bg-[#376E5F]"
-                        : "border border-border bg-surface"
+                        ? "bg-[#1ED760]"
+                        : "bg-surface"
                     }`}
-                    onPress={() => setCategory(item)}
+                    onPress={() => setCategory(categoryItem.category)}
                   >
                     <Text
-                      className={`text-[13px] font-semibold ${
-                        selected ? "text-white" : "text-foreground"
+                      className={`text-base ${
+                        selected ? "text-[#111111]" : "text-foreground"
                       }`}
                     >
-                      {item}
+                      {categoryItem.label}
                     </Text>
                   </Pressable>
                 );
@@ -359,7 +394,7 @@ export default function SearchScreen() {
               <Ionicons
                 name="cloud-offline-outline"
                 size={30}
-                color={isDark ? "#9AA49F" : "#84908B"}
+                color={mutedColor}
               />
               <Text className="mt-3 text-center text-sm leading-5 text-muted">
                 {error}
@@ -371,7 +406,7 @@ export default function SearchScreen() {
                 <Ionicons
                   name="search-outline"
                   size={23}
-                  color={isDark ? "#8BC5B3" : "#52736A"}
+                  color={foregroundColor}
                 />
               </View>
               <Text className="mt-4 text-base font-bold text-foreground">

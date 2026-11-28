@@ -6,13 +6,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
+  Animated,
   FlatList,
   ListRenderItem,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -43,137 +42,119 @@ function ListingResult({ listing }: { listing: Listing }) {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
-  const [cardWidth, setCardWidth] = useState(0);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [failedImages, setFailedImages] = useState<number[]>([]);
-  const hasImages = listing.imageUrls.length > 0;
-
-  const handleGalleryScroll = (offsetX: number) => {
-    if (cardWidth) setActiveIndex(Math.round(offsetX / cardWidth));
-  };
+  const [imageFailed, setImageFailed] = useState(false);
+  const coverImage = listing.imageUrls[0];
 
   return (
-    <View className="mb-5 overflow-hidden rounded-3xl border border-border bg-surface">
-      <View
-        className="h-64 w-full overflow-hidden bg-primary-soft"
-        onLayout={(event) => setCardWidth(event.nativeEvent.layout.width)}
-      >
-        {hasImages && cardWidth > 0 ? (
-          <>
-            <ScrollView
-              horizontal
-              nestedScrollEnabled
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={cardWidth}
-              snapToAlignment="start"
-              disableIntervalMomentum
-              decelerationRate="normal"
-              directionalLockEnabled
-              overScrollMode="never"
-              style={{ width: cardWidth, height: "100%" }}
-              onMomentumScrollEnd={(event) =>
-                handleGalleryScroll(event.nativeEvent.contentOffset.x)
-              }
-              scrollEventThrottle={16}
-            >
-              {listing.imageUrls.map((imageUrl, index) => (
-                <View
-                  key={`${imageUrl}-${index}`}
-                  style={{ width: cardWidth, height: "100%" }}
-                >
-                  {failedImages.includes(index) ? (
-                    <View className="flex-1 items-center justify-center">
-                      <Ionicons
-                        name="image-outline"
-                        size={30}
-                        color={isDark ? "#9AA49F" : "#84908B"}
-                      />
-                    </View>
-                  ) : (
-                    <Image
-                      source={{ uri: imageUrl }}
-                      contentFit="cover"
-                      style={{ width: "100%", height: "100%" }}
-                      onError={() =>
-                        setFailedImages((images) => [...images, index])
-                      }
-                    />
-                  )}
-                </View>
-              ))}
-            </ScrollView>
-            {listing.imageUrls.length > 1 && (
-              <View className="pointer-events-none absolute bottom-3 left-0 right-0 flex-row justify-center gap-1.5">
-                {listing.imageUrls.map((imageUrl, index) => (
-                  <View
-                    key={`${imageUrl}-${index}`}
-                    className={`rounded-full ${
-                      activeIndex === index
-                        ? "h-1.5 w-4 bg-white"
-                        : "h-1.5 w-1.5 bg-white/70"
-                    }`}
-                  />
-                ))}
-              </View>
-            )}
-          </>
-        ) : (
-          <View className="flex-1 items-center justify-center">
-            <Ionicons
-              name="image-outline"
-              size={32}
-              color={isDark ? "#9AA49F" : "#84908B"}
-            />
-            <Text className="mt-2 text-xs font-medium text-muted">
-              No photos available
-            </Text>
-          </View>
-        )}
-        {listing.status === "sold" && (
-          <View className="absolute left-2 top-2 rounded-full bg-warning px-2 py-1">
-            <Text className="text-[10px] font-bold text-on-warning">Sold</Text>
-          </View>
-        )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Save ${listing.title}`}
-          className="absolute right-2 top-2 h-10 w-10 items-center justify-center"
-        >
-          <Ionicons name="heart-outline" size={27} color="#FFFFFF" />
-        </Pressable>
-      </View>
+    <View className="mb-5 overflow-hidden">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${listing.title}`}
-        className="px-3 pb-4 pt-3"
         onPress={() =>
           router.push({ pathname: "/listing/[id]", params: { id: listing.id } })
         }
       >
-        <Text
-          className="text-[15px] font-semibold leading-5 text-foreground"
-          numberOfLines={2}
-        >
-          {listing.title}
-        </Text>
-        <View className="mt-2 flex-row items-center">
-          <Ionicons
-            name="location-outline"
-            size={14}
-            color={isDark ? "#9AA49F" : "#84908B"}
-          />
-          <Text
-            className="ml-1 flex-1 text-xs text-muted"
-            numberOfLines={1}
-          >
-            {listing.address}, {listing.city}
-          </Text>
+        <View className="h-[230px] w-full overflow-hidden rounded-3xl bg-primary-soft">
+          {coverImage && !imageFailed ? (
+            <Image
+              source={{ uri: coverImage }}
+              contentFit="cover"
+              style={{ width: "100%", height: "100%" }}
+              onError={() => setImageFailed(true)}
+            />
+          ) : (
+            <View className="flex-1 items-center justify-center">
+              <Ionicons
+                name="image-outline"
+                size={32}
+                color={isDark ? "#9AA49F" : "#84908B"}
+              />
+              <Text className="mt-2 text-xs text-muted">
+                {coverImage ? "Image unavailable" : "No photos available"}
+              </Text>
+            </View>
+          )}
+          {listing.status === "sold" && (
+            <View className="absolute left-3 top-3 rounded-full bg-warning px-3 py-1.5">
+              <Text className="text-[11px] font-bold text-on-warning">
+                Sold
+              </Text>
+            </View>
+          )}
         </View>
-        <Text className="mt-3 text-[15px] font-bold text-[#1E584C] dark:text-[#8BC5B3]">
-          {formatPrice(listing.price)}
-        </Text>
+
+        <View className="pb-4 pt-3">
+          <View className="flex-row items-center justify-between gap-3">
+            <Text
+              className="flex-1 text-[16px] font-semibold leading-5 text-foreground"
+              numberOfLines={1}
+            >
+              {listing.title}
+            </Text>
+            <Text className="text-[16px] font-bold text-primary">
+              {formatPrice(listing.price)}
+            </Text>
+          </View>
+          <View className="mt-2 flex-row items-center">
+            <Ionicons
+              name="location-outline"
+              size={15}
+              color={isDark ? "#9AA49F" : "#84908B"}
+            />
+            <Text className="ml-1 flex-1 text-xs text-muted" numberOfLines={1}>
+              {[listing.address, listing.city].filter(Boolean).join(", ")}
+            </Text>
+            <Text className="ml-2 mr-1 text-xs font-medium text-muted">
+              {listing.category}
+            </Text>
+          </View>
+        </View>
       </Pressable>
     </View>
+  );
+}
+
+function ListingCardSkeleton() {
+  const opacity = useRef(new Animated.Value(0.55)).current;
+
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 0.9,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.55,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+
+    pulse.start();
+    return () => pulse.stop();
+  }, [opacity]);
+
+  return (
+    <Animated.View
+      accessible={false}
+      className="mb-5 overflow-hidden"
+      style={{ opacity }}
+    >
+      <View className="h-[230px] w-full rounded-3xl bg-border" />
+      <View className="pb-4 pt-3">
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="h-4 flex-1 rounded-full bg-border" />
+          <View className="h-4 w-20 rounded-full bg-border" />
+        </View>
+        <View className="mt-2 flex-row items-center">
+          <View className="h-3 w-2/3 rounded-full bg-border" />
+          <View className="ml-2 h-3 w-16 rounded-full bg-border" />
+        </View>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -364,11 +345,14 @@ export default function SearchScreen() {
         }
         ListEmptyComponent={
           isLoading ? (
-            <View className="items-center py-20">
-              <ActivityIndicator color={isDark ? "#8BC5B3" : "#1E584C"} />
-              <Text className="mt-3 text-sm text-muted">
-                Loading listings…
-              </Text>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Loading listings"
+            >
+              {[0, 1, 2].map((index) => (
+                <ListingCardSkeleton key={index} />
+              ))}
             </View>
           ) : error ? (
             <View className="items-center rounded-2xl border border-border bg-surface px-6 py-12">

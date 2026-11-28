@@ -98,7 +98,7 @@ export default function ProfileScreen() {
         contentContainerClassName="px-5 pb-10"
         showsVerticalScrollIndicator={false}
       >
-        <Text className="pb-5 pt-4 text-[20px] font-bold tracking-tight text-primary">
+        <Text className="pb-5 pt-4 text-[20px] font-semibold tracking-tight text-primary">
           Profile
         </Text>
 

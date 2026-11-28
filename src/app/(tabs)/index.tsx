@@ -4,9 +4,9 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
+  Animated,
   FlatList,
   ListRenderItem,
   Pressable,
@@ -30,31 +30,11 @@ type Listing = {
 };
 
 const categories = [
-  {
-    label: "All",
-    category: "All",
-    image: require("../../../assets/images/all.png"),
-  },
-  {
-    label: "Homes",
-    category: "Housing",
-    image: require("../../../assets/images/homes.png"),
-  },
-  {
-    label: "Electronics",
-    category: "Electronics",
-    image: require("../../../assets/images/electronic.png"),
-  },
-  {
-    label: "Fashion",
-    category: "Fashion",
-    image: require("../../../assets/images/fashion.png"),
-  },
-  {
-    label: "Others",
-    category: "Other",
-    image: require("../../../assets/images/others.png"),
-  },
+  { label: "All", category: "All" },
+  { label: "Homes", category: "Housing" },
+  { label: "Electronics", category: "Electronics" },
+  { label: "Fashion", category: "Fashion" },
+  { label: "Others", category: "Other" },
 ];
 
 function formatPrice(price: string) {
@@ -153,12 +133,55 @@ function ListingCard({ listing }: { listing: Listing }) {
   );
 }
 
+function ListingCardSkeleton() {
+  const opacity = useRef(new Animated.Value(0.55)).current;
+
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 0.9,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.55,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+
+    pulse.start();
+    return () => pulse.stop();
+  }, [opacity]);
+
+  return (
+    <Animated.View
+      accessible={false}
+      className="mx-5 mb-5 overflow-hidden"
+      style={{ opacity }}
+    >
+      <View className="h-[230px] w-full rounded-3xl bg-border" />
+      <View className="pb-4 pt-3">
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="h-4 flex-1 rounded-full bg-border" />
+          <View className="h-4 w-20 rounded-full bg-border" />
+        </View>
+        <View className="mt-2 flex-row items-center">
+          <View className="h-3 w-2/3 rounded-full bg-border" />
+          <View className="ml-2 h-3 w-16 rounded-full bg-border" />
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const insets = useSafeAreaInsets();
   const isDark = colorScheme === "dark";
-  const primaryColor = useThemeColor("--color-primary", "#9738CE", "#B44EDE");
   const foregroundColor = useThemeColor(
     "--color-foreground",
     "#161616",
@@ -280,7 +303,7 @@ export default function HomeScreen() {
           horizontal
           keyExtractor={(category) => category.category}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 16, paddingRight: 20 }}
+          contentContainerStyle={{ gap: 10, paddingRight: 20 }}
           className="mt-6"
           renderItem={({ item: category }) => {
             const selected = selectedCategory === category.category;
@@ -289,21 +312,17 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 accessibilityLabel={`Browse ${category.label}`}
-                className="w-[62px] items-center"
+                className={`min-h-10 items-center justify-center rounded-full px-5 ${
+                  selected
+                    ? "bg-[#1ED760]"
+                    : "bg-surface"
+                }`}
                 onPress={() => setSelectedCategory(category.category)}
               >
-                <View
-                  className={`h-[58px] w-[58px] items-center justify-center overflow-hidden rounded-3xl bg-primary-soft ${selected ? "border border-muted" : "border border-border"}`}
-                >
-                  <Image
-                    source={category.image}
-                    contentFit="contain"
-                    style={{ width: 52, height: 52 }}
-                  />
-                </View>
                 <Text
-                  className={`mt-2 text-center text-[11px] font-semibold ${selected ? "text-primary" : "text-muted"}`}
-                  numberOfLines={1}
+                  className={`text-base ${
+                    selected ? "text-[#111111]" : "text-foreground"
+                  }`}
                 >
                   {category.label}
                 </Text>
@@ -325,11 +344,8 @@ export default function HomeScreen() {
           <>
             <View className="mb-4 mt-7 flex-row items-center justify-between px-5">
               <View>
-                <Text className="text-[20px] font-bold tracking-tight text-foreground">
+                <Text className="text-[20px] font-semibold tracking-tight text-foreground">
                   Fresh finds near you
-                </Text>
-                <Text className="mt-1 text-[12px] text-muted">
-                  Discover something worth keeping
                 </Text>
               </View>
               {!isLoading && !error && (
@@ -343,11 +359,14 @@ export default function HomeScreen() {
         }
         ListEmptyComponent={
           isLoading ? (
-            <View className="items-center py-16">
-              <ActivityIndicator color={primaryColor} />
-              <Text className="mt-3 text-sm text-muted">
-                Finding fresh listings...
-              </Text>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Loading listings"
+            >
+              {[0, 1, 2].map((index) => (
+                <ListingCardSkeleton key={index} />
+              ))}
             </View>
           ) : error ? (
             <View className="mx-5 items-center rounded-2xl bg-surface px-6 py-10">

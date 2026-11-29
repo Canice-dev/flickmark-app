@@ -1,12 +1,14 @@
 import { useAuth } from "@clerk/expo";
 import { useEffect } from "react";
 import { useUserStore } from "@/store/userStore";
+import { useFavoriteStore } from "@/store/favoriteStore";
 
 export function useUserSync() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const setIsSeller = useUserStore((state) => state.setIsSeller);
   const setIsSynced = useUserStore((state) => state.setIsSynced);
   const reset = useUserStore((state) => state.reset);
+  const setFavoriteIds = useFavoriteStore((state) => state.setFavoriteIds);
 
   useEffect(() => {
     if (!isLoaded) {
@@ -15,8 +17,11 @@ export function useUserSync() {
 
     if (!isSignedIn) {
       reset();
+      setFavoriteIds([]);
       return;
     }
+
+    setFavoriteIds([]);
 
     let cancelled = false;
 
@@ -55,5 +60,5 @@ export function useUserSync() {
     return () => {
       cancelled = true;
     };
-  }, [getToken, isLoaded, isSignedIn, reset, setIsSeller, setIsSynced]);
+  }, [getToken, isLoaded, isSignedIn, reset, setFavoriteIds, setIsSeller, setIsSynced]);
 }

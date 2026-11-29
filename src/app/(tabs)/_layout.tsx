@@ -137,7 +137,7 @@ export default function TabsLayout() {
           title: "Saved",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? "bookmark" : "bookmark-outline"}
+              name={focused ? "heart" : "heart-outline"}
               size={23}
               color={color}
             />

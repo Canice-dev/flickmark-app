@@ -10,6 +10,7 @@ import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  Alert,
   FlatList,
   ListRenderItem,
   Pressable,
@@ -18,6 +19,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFavorites } from "@/hooks/useFavorites";
 
 type Listing = {
   id: string;
@@ -66,7 +68,15 @@ function formatPrice(price: string) {
     : "Price on request";
 }
 
-function ListingResult({ listing }: { listing: Listing }) {
+function ListingResult({
+  listing,
+  saved,
+  onToggleFavorite,
+}: {
+  listing: Listing;
+  saved: boolean;
+  onToggleFavorite: (listingId: string) => void;
+}) {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
@@ -109,6 +119,22 @@ function ListingResult({ listing }: { listing: Listing }) {
               </Text>
             </View>
           )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={saved ? "Remove from saved listings" : "Save listing"}
+            accessibilityState={{ selected: saved }}
+            className="absolute right-3 top-3 h-10 w-10 items-center justify-center rounded-full bg-black/45"
+            onPress={(event) => {
+              event.stopPropagation();
+              onToggleFavorite(listing.id);
+            }}
+          >
+            <Ionicons
+              name={saved ? "heart" : "heart-outline"}
+              size={21}
+              color={saved ? "#F26B6B" : "white"}
+            />
+          </Pressable>
         </View>
 
         <View className="pb-4 pt-3">
@@ -201,6 +227,19 @@ export default function SearchScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { favoriteIds, refreshFavorites, toggleFavorite } = useFavorites();
+
+  useEffect(() => {
+    void refreshFavorites().catch(() => undefined);
+  }, [refreshFavorites]);
+
+  const handleToggleFavorite = useCallback(async (listingId: string) => {
+    try {
+      await toggleFavorite(listingId);
+    } catch (toggleError) {
+      Alert.alert("Unable to save listing", toggleError instanceof Error ? toggleError.message : "Please try again.");
+    }
+  }, [toggleFavorite]);
 
   const loadListings = useCallback(async (refreshing = false) => {
     if (refreshing) setIsRefreshing(true);
@@ -289,8 +328,14 @@ export default function SearchScreen() {
   ].filter(Boolean).length;
 
   const renderResult: ListRenderItem<Listing> = useCallback(
-    ({ item }) => <ListingResult listing={item} />,
-    [],
+    ({ item }) => (
+      <ListingResult
+        listing={item}
+        saved={favoriteIds.includes(item.id)}
+        onToggleFavorite={(id) => void handleToggleFavorite(id)}
+      />
+    ),
+    [favoriteIds, handleToggleFavorite],
   );
 
   return (

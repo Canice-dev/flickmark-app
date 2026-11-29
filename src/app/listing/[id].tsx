@@ -17,6 +17,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { useFavorites } from "@/hooks/useFavorites";
 
 type Listing = {
   id: string;
@@ -50,8 +51,9 @@ export default function ListingDetailScreen() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
-  const [saved, setSaved] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const { favoriteIds, refreshFavorites, toggleFavorite } = useFavorites();
+  const saved = favoriteIds.includes(id);
 
   const loadListing = useCallback(async () => {
     try {
@@ -69,6 +71,21 @@ export default function ListingDetailScreen() {
   useEffect(() => {
     void loadListing();
   }, [loadListing]);
+
+  useEffect(() => {
+    void refreshFavorites().catch(() => undefined);
+  }, [refreshFavorites]);
+
+  const handleToggleFavorite = async () => {
+    try {
+      const nowSaved = await toggleFavorite(id);
+      if (!nowSaved) {
+        Alert.alert("Listing removed", "This listing was removed from Saved.");
+      }
+    } catch (error) {
+      Alert.alert("Unable to update saved listings", error instanceof Error ? error.message : "Please try again.");
+    }
+  };
 
   const openUrl = async (url: string, message: string) => {
     try {
@@ -178,8 +195,10 @@ export default function ListingDetailScreen() {
                 <View className="flex-row gap-2">
                   <Pressable
                     className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
-                    onPress={() => setSaved(!saved)}
-                    accessibilityLabel="Save listing"
+                    onPress={() => void handleToggleFavorite()}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: saved }}
+                    accessibilityLabel={saved ? "Remove from saved listings" : "Save listing"}
                   >
                     <Ionicons
                       name={saved ? "heart" : "heart-outline"}

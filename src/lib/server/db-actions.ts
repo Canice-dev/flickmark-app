@@ -189,3 +189,44 @@ export async function getAllFavorites(clerkUserId: string) {
     .where(and(eq(users.clerkUserId, clerkUserId), visibleListing()))
     .orderBy(desc(favorites.createdAt));
 }
+
+/** Saves a visible listing for an authenticated Clerk user. */
+export async function addFavorite(clerkUserId: string, listingId: string) {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!user) throw new Error("User profile was not found");
+
+  const [listing] = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(and(eq(listings.id, listingId), visibleListing()))
+    .limit(1);
+
+  if (!listing) return false;
+
+  await db
+    .insert(favorites)
+    .values({ userId: user.id, listingId })
+    .onConflictDoNothing();
+
+  return true;
+}
+
+/** Removes a saved listing for an authenticated Clerk user. */
+export async function removeFavorite(clerkUserId: string, listingId: string) {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!user) throw new Error("User profile was not found");
+
+  await db
+    .delete(favorites)
+    .where(and(eq(favorites.userId, user.id), eq(favorites.listingId, listingId)));
+}

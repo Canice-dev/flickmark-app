@@ -1,3 +1,4 @@
+import { useFavorites } from "@/hooks/useFavorites";
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -6,6 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   FlatList,
   ListRenderItem,
@@ -65,7 +67,15 @@ function useThemeColor(
   );
 }
 
-function ListingCard({ listing }: { listing: Listing }) {
+function ListingCard({
+  listing,
+  saved,
+  onToggleFavorite,
+}: {
+  listing: Listing;
+  saved: boolean;
+  onToggleFavorite: (listingId: string) => void;
+}) {
   const router = useRouter();
   const primaryColor = useThemeColor("--color-primary", "#9738CE", "#B44EDE");
   const mutedColor = useThemeColor("--color-muted", "#808084", "#99999E");
@@ -104,6 +114,24 @@ function ListingCard({ listing }: { listing: Listing }) {
               </Text>
             </View>
           )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              saved ? "Remove from saved listings" : "Save listing"
+            }
+            accessibilityState={{ selected: saved }}
+            className="absolute right-3 top-3 h-10 w-10 items-center justify-center rounded-full bg-black/20"
+            onPress={(event) => {
+              event.stopPropagation();
+              onToggleFavorite(listing.id);
+            }}
+          >
+            <Ionicons
+              name={saved ? "heart" : "heart-outline"}
+              size={24}
+              color={saved ? "#F26B6B" : "white"}
+            />
+          </Pressable>
         </View>
 
         <View className="pb-4 pt-3">
@@ -196,6 +224,25 @@ export default function HomeScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const { favoriteIds, refreshFavorites, toggleFavorite } = useFavorites();
+
+  useEffect(() => {
+    void refreshFavorites().catch(() => undefined);
+  }, [refreshFavorites]);
+
+  const handleToggleFavorite = useCallback(
+    async (listingId: string) => {
+      try {
+        await toggleFavorite(listingId);
+      } catch (error) {
+        Alert.alert(
+          "Unable to save listing",
+          error instanceof Error ? error.message : "Please try again.",
+        );
+      }
+    },
+    [toggleFavorite],
+  );
 
   const loadListings = useCallback(async (refreshing = false) => {
     if (refreshing) setIsRefreshing(true);
@@ -228,8 +275,14 @@ export default function HomeScreen() {
   );
 
   const renderListing: ListRenderItem<Listing> = useCallback(
-    ({ item }) => <ListingCard listing={item} />,
-    [],
+    ({ item }) => (
+      <ListingCard
+        listing={item}
+        saved={favoriteIds.includes(item.id)}
+        onToggleFavorite={(id) => void handleToggleFavorite(id)}
+      />
+    ),
+    [favoriteIds, handleToggleFavorite],
   );
   const firstName = user?.firstName?.trim() || "there";
 

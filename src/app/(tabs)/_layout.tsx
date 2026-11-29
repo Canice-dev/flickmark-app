@@ -31,20 +31,28 @@ function useThemeColor(
 
 export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const activeTintColor = isDark ? "#8BC5B3" : "#18324A";
-  const inactiveTintColor = isDark ? "#858F8A" : "#94A3B8";
+  const activeTintColor = useThemeColor(
+    "--color-primary",
+    "#1A1A1A",
+    "#E8EAEB",
+  );
+  const inactiveTintColor = useThemeColor(
+    "--color-muted",
+    "#808084",
+    "#99999E",
+  );
   const tabBarBackgroundColor = useThemeColor(
     "--color-background",
     "#F7F7F8",
-    "#080809",
+    "#121212",
   );
   const tabBarBorderColor = useThemeColor(
     "--color-border",
     "#E9E9EC",
     "#2B2B2F",
   );
+  const primaryColor = activeTintColor;
+  const backgroundColor = tabBarBackgroundColor;
 
   return (
     <Tabs
@@ -57,7 +65,7 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           borderTopColor: tabBarBorderColor,
           elevation: 0,
-          shadowColor: "#000",
+          shadowColor: activeTintColor,
           shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.06,
           shadowRadius: 16,
@@ -104,12 +112,10 @@ export default function TabsLayout() {
 
           tabBarIcon: () => (
             <View
-              className={`h-11 w-11 items-center justify-center rounded-full ${
-                isDark ? "bg-[#8BC5B3]" : "bg-[#0d0d0d]"
-              }`}
+              className="h-11 w-11 items-center justify-center rounded-full bg-primary"
               style={{
                 // marginTop: -6,
-                shadowColor: isDark ? "#8BC5B3" : "#0d0d0d",
+                shadowColor: primaryColor,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.3,
                 shadowRadius: 8,
@@ -119,7 +125,7 @@ export default function TabsLayout() {
               <Ionicons
                 name="add"
                 size={26}
-                color={isDark ? "#10241E" : "#FFFFFF"}
+                color={backgroundColor}
               />
             </View>
           ),

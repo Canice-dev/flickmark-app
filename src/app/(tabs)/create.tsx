@@ -300,17 +300,15 @@ export default function CreateScreen() {
                 accessibilityLabel="Add listing photos"
                 disabled={photos.length === 6}
                 onPress={() => void pickPhotos()}
-                className={`h-28 w-28 items-center justify-center rounded-3xl border-2 border-dashed border-border bg-surface ${photos.length === 6 ? "opacity-40" : ""}`}
+                className={`h-28 w-28 items-center justify-center rounded-3xl bg-surface ${photos.length === 6 ? "opacity-40" : ""}`}
               >
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
-                  <Ionicons
-                    name="camera-outline"
-                    size={21}
-                    color={isDark ? "#8BC5B3" : "#52736A"}
-                  />
-                </View>
+                <Ionicons
+                  name="camera-outline"
+                  size={21}
+                  color={isDark ? "#ffff" : "#191414"}
+                />
                 <Text className="mt-2 text-xs font-semibold text-foreground">
-                  Add photo
+                  Add Photos
                 </Text>
               </Pressable>
               {photos.map((photo, index) => (
@@ -388,33 +386,33 @@ export default function CreateScreen() {
             label="Address"
             value={form.address}
             onChangeText={(value) => updateForm("address", value)}
-            placeholder="e.g. Hilltop junction"
+            placeholder="Address"
           />
           <FormTextInput
             label="City"
             value={form.city}
             onChangeText={(value) => updateForm("city", value)}
-            placeholder="e.g. Nsukka"
+            placeholder="City"
           />
           <FormTextInput
             label="Price"
             value={form.price}
             onChangeText={(value) => updateForm("price", value)}
-            placeholder="e.g. 120000"
+            placeholder="Price"
             keyboardType="decimal-pad"
           />
           <FormTextInput
             label="Mobile Number"
             value={form.contactPhone}
             onChangeText={(value) => updateForm("contactPhone", value)}
-            placeholder="e.g. 09134859402"
+            placeholder="Mobile number"
             keyboardType="phone-pad"
           />
           <FormTextInput
             label="WhatsApp Number"
             value={form.contactWhatsapp}
             onChangeText={(value) => updateForm("contactWhatsapp", value)}
-            placeholder="e.g. 09134859402"
+            placeholder="WhatsApp number"
             keyboardType="phone-pad"
           />
 

@@ -19,13 +19,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: 8 8 9;
+    --color-background: 18 18 18;
     --color-surface: 43 43 47;
     --color-foreground: 238 238 240;
     --color-muted: 153 153 158;
     --color-border: 43 43 47;
     --color-primary: 232 234 235; /*header text*/
-    --color-primary-soft: 26, 26, 26;
+    --color-primary-soft: 26 26 26;
     --color-on-primary: 255 255 255;
     --color-danger: 255 112 112;
     --color-warning: 255 203 70;

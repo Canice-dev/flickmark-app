@@ -313,9 +313,7 @@ export default function HomeScreen() {
                 accessibilityState={{ selected }}
                 accessibilityLabel={`Browse ${category.label}`}
                 className={`min-h-10 items-center justify-center rounded-full px-5 ${
-                  selected
-                    ? "bg-[#1ED760]"
-                    : "bg-surface"
+                  selected ? "bg-[#1ED760]" : "bg-surface"
                 }`}
                 onPress={() => setSelectedCategory(category.category)}
               >

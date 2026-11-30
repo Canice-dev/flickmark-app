@@ -1,3 +1,4 @@
+import { useFavorites } from "@/hooks/useFavorites";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -17,7 +18,6 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useFavorites } from "@/hooks/useFavorites";
 
 type Listing = {
   id: string;
@@ -83,7 +83,10 @@ export default function ListingDetailScreen() {
         Alert.alert("Listing removed", "This listing was removed from Saved.");
       }
     } catch (error) {
-      Alert.alert("Unable to update saved listings", error instanceof Error ? error.message : "Please try again.");
+      Alert.alert(
+        "Unable to update saved listings",
+        error instanceof Error ? error.message : "Please try again.",
+      );
     }
   };
 
@@ -186,7 +189,7 @@ export default function ListingDetailScreen() {
                 style={{ top: insets.top + 8 }}
               >
                 <Pressable
-                  className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+                  className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
                   onPress={() => router.back()}
                   accessibilityLabel="Go back"
                 >
@@ -194,11 +197,13 @@ export default function ListingDetailScreen() {
                 </Pressable>
                 <View className="flex-row gap-2">
                   <Pressable
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+                    className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
                     onPress={() => void handleToggleFavorite()}
                     accessibilityRole="button"
                     accessibilityState={{ selected: saved }}
-                    accessibilityLabel={saved ? "Remove from saved listings" : "Save listing"}
+                    accessibilityLabel={
+                      saved ? "Remove from saved listings" : "Save listing"
+                    }
                   >
                     <Ionicons
                       name={saved ? "heart" : "heart-outline"}
@@ -207,7 +212,7 @@ export default function ListingDetailScreen() {
                     />
                   </Pressable>
                   <Pressable
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+                    className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
                     onPress={() =>
                       void Share.share({
                         message: `${listing.title} — ${formatPrice(listing.price)} in ${location}`,

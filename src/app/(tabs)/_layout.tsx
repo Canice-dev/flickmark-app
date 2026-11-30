@@ -111,22 +111,8 @@ export default function TabsLayout() {
           tabBarLabel: () => null,
 
           tabBarIcon: () => (
-            <View
-              className="h-11 w-11 items-center justify-center rounded-full bg-primary"
-              style={{
-                // marginTop: -6,
-                shadowColor: primaryColor,
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                elevation: 6,
-              }}
-            >
-              <Ionicons
-                name="add"
-                size={26}
-                color={backgroundColor}
-              />
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
+              <Ionicons name="add" size={26} color={backgroundColor} />
             </View>
           ),
         }}

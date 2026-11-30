@@ -3,9 +3,11 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { EvilIcons, Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { StatusBar } from "expo-status-bar";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Alert,
   FlatList,
   Linking,
@@ -53,8 +55,40 @@ export default function ListingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const [navigationVisible, setNavigationVisible] = useState(true);
+  const navigationOffset = useRef(new Animated.Value(0)).current;
+  const previousScrollY = useRef(0);
+  const accumulatedScrollDelta = useRef(0);
   const { favoriteIds, refreshFavorites, toggleFavorite } = useFavorites();
   const saved = favoriteIds.includes(id);
+
+  useEffect(() => {
+    Animated.timing(navigationOffset, {
+      toValue: navigationVisible ? 0 : -(insets.top + 56),
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+  }, [insets.top, navigationOffset, navigationVisible]);
+
+  const handleScroll = useCallback((offsetY: number) => {
+    const delta = offsetY - previousScrollY.current;
+    previousScrollY.current = offsetY;
+
+    if (offsetY <= 4) {
+      accumulatedScrollDelta.current = 0;
+      setNavigationVisible(true);
+      return;
+    }
+
+    accumulatedScrollDelta.current += delta;
+    if (accumulatedScrollDelta.current > 8) {
+      setNavigationVisible(false);
+      accumulatedScrollDelta.current = 0;
+    } else if (accumulatedScrollDelta.current < -8) {
+      setNavigationVisible(true);
+      accumulatedScrollDelta.current = 0;
+    }
+  }, []);
 
   const loadListing = useCallback(async () => {
     try {
@@ -137,10 +171,15 @@ export default function ListingDetailScreen() {
 
   return (
     <View className="flex-1 bg-[#F5F6F7]">
+      <StatusBar style="light" />
       <FlatList
         data={[listing]}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
+        onScroll={(event) =>
+          handleScroll(event.nativeEvent.contentOffset.y)
+        }
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: 104 }}
         renderItem={() => (
           <>
@@ -185,50 +224,6 @@ export default function ListingDetailScreen() {
                   </Text>
                 </View>
               )}
-              <View
-                className="absolute left-4 right-4 flex-row items-center justify-between"
-                style={{ top: insets.top + 8 }}
-              >
-                <Pressable
-                  className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
-                  onPress={() => router.back()}
-                  accessibilityLabel="Go back"
-                >
-                  <Ionicons name="chevron-back" size={22} color="white" />
-                </Pressable>
-                <View className="flex-row gap-2">
-                  <Pressable
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
-                    onPress={() => void handleToggleFavorite()}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: saved }}
-                    accessibilityLabel={
-                      saved ? "Remove from saved listings" : "Save listing"
-                    }
-                  >
-                    <Ionicons
-                      name={saved ? "heart" : "heart-outline"}
-                      size={20}
-                      color={saved ? "#F26B6B" : "white"}
-                    />
-                  </Pressable>
-                  <Pressable
-                    className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
-                    onPress={() =>
-                      void Share.share({
-                        message: `${listing.title} — ${formatPrice(listing.price)} in ${location}`,
-                      })
-                    }
-                    accessibilityLabel="Share listing"
-                  >
-                    <Ionicons
-                      name="share-social-outline"
-                      size={20}
-                      color="white"
-                    />
-                  </Pressable>
-                </View>
-              </View>
             </View>
             <View className="px-5 pb-6 pt-5">
               <View className="flex-row">
@@ -348,6 +343,65 @@ export default function ListingDetailScreen() {
           </>
         )}
       />
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: insets.top,
+          backgroundColor: "rgba(0, 0, 0, 0.32)",
+        }}
+      />
+      <Animated.View
+        pointerEvents={navigationVisible ? "auto" : "none"}
+        className="absolute left-4 right-4 flex-row items-center justify-between"
+        style={{
+          top: insets.top + 8,
+          opacity: navigationOffset.interpolate({
+            inputRange: [-(insets.top + 56), 0],
+            outputRange: [0, 1],
+          }),
+          transform: [{ translateY: navigationOffset }],
+        }}
+      >
+        <Pressable
+          className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+          onPress={() => router.back()}
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="chevron-back" size={22} color="white" />
+        </Pressable>
+        <View className="flex-row gap-2">
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+            onPress={() => void handleToggleFavorite()}
+            accessibilityRole="button"
+            accessibilityState={{ selected: saved }}
+            accessibilityLabel={
+              saved ? "Remove from saved listings" : "Save listing"
+            }
+          >
+            <Ionicons
+              name={saved ? "heart" : "heart-outline"}
+              size={20}
+              color={saved ? "#F26B6B" : "white"}
+            />
+          </Pressable>
+          <Pressable
+            className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+            onPress={() =>
+              void Share.share({
+                message: `${listing.title} \u2014 ${formatPrice(listing.price)} in ${location}`,
+              })
+            }
+            accessibilityLabel="Share listing"
+          >
+            <Ionicons name="share-social-outline" size={20} color="white" />
+          </Pressable>
+        </View>
+      </Animated.View>
     </View>
   );
 }

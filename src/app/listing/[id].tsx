@@ -1,4 +1,5 @@
 import { useFavorites } from "@/hooks/useFavorites";
+import { ListingMap } from "@/components/ListingMap";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -230,44 +231,14 @@ export default function ListingDetailScreen() {
               </View>
             </View>
             <View className="px-5 pb-6 pt-5">
-              <View className="flex-row items-start justify-between gap-4">
-                <View className="flex-1">
-                  <Text className="text-[13px] font-semibold uppercase tracking-wide text-[#52736A]">
-                    {listing.category}
-                  </Text>
-                  <Text className="mt-1 text-2xl font-bold leading-8 text-[#202A27]">
-                    {listing.title}
-                  </Text>
-                </View>
-                <Text className="text-xl font-extrabold text-[#1E584C]">
+              <View className="flex-row">
+                <Text className="mt-1 text-2xl font-bold leading-8 text-[#202A27]">
+                  {listing.title}
+                </Text>
+                <Text className="ml-auto mt-1 text-2xl font-bold leading-8 text-[#202A27]">
                   {formatPrice(listing.price)}
                 </Text>
               </View>
-              <Pressable
-                className="mt-4 flex-row items-center rounded-2xl bg-white p-4"
-                onPress={() =>
-                  void openUrl(
-                    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${location} ${listing.latitude},${listing.longitude}`)}`,
-                    "Maps isn't available on this device.",
-                  )
-                }
-              >
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-[#EDF2F0]">
-                  <Ionicons name="location-outline" size={21} color="#1E584C" />
-                </View>
-                <View className="ml-3 flex-1">
-                  <Text
-                    className="text-sm font-semibold text-[#263330]"
-                    numberOfLines={2}
-                  >
-                    {location}
-                  </Text>
-                  <Text className="mt-0.5 text-xs text-[#7E8985]">
-                    View on map
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={19} color="#84908B" />
-              </Pressable>
               <Text className="mb-2 mt-7 text-lg font-bold text-[#202A27]">
                 Description
               </Text>
@@ -284,73 +255,92 @@ export default function ListingDetailScreen() {
                   </Text>
                 </Pressable>
               )}
-              <View className="mt-7 flex-row items-center rounded-2xl bg-white p-4">
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-[#EDF2F0]">
-                  <Ionicons name="person-outline" size={22} color="#1E584C" />
-                </View>
-                <View className="ml-3 flex-1">
-                  <Text className="text-xs text-[#7E8985]">Listed by</Text>
-                  <Text className="mt-0.5 text-[15px] font-bold text-[#263330]">
-                    {listing.owner.displayName || "FlickMart seller"}
-                  </Text>
-                </View>
-              </View>
-              <View className="mt-6 flex-row rounded-2xl bg-[#FFF8E8] p-4">
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={21}
-                  color="#A76A00"
-                />
-                <Text className="ml-3 flex-1 text-xs leading-5 text-[#765D22]">
-                  Meet in a public place and inspect the item before making a
-                  payment.
+
+              <View className="mt-8">
+                <Text className="text-2xl font-bold text-[#202A27]">
+                  Where you’ll be
                 </Text>
+                <Text className="mb-5 mt-2 text-base text-[#7E8985]">
+                  {location || listing.city}
+                </Text>
+                <Pressable
+                  className="overflow-hidden rounded-[28px]"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/listing/map",
+                      params: {
+                        latitude: listing.latitude,
+                        longitude: listing.longitude,
+                        title: listing.title,
+                        address: location,
+                      },
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Open listing location map"
+                >
+                  <ListingMap
+                    latitude={listing.latitude}
+                    longitude={listing.longitude}
+                    height={280}
+                  />
+                  <View className="absolute left-3 right-3 top-3 flex-row items-center justify-between">
+                    <View className="h-12 flex-1 flex-row items-center rounded-full bg-white px-4 shadow-sm">
+                      <Ionicons name="search" size={18} color="#202A27" />
+                      <Text
+                        numberOfLines={1}
+                        className="ml-3 flex-1 text-sm font-semibold text-[#52605B]"
+                      >
+                        Explore this area
+                      </Text>
+                    </View>
+                    <View className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm">
+                      <Ionicons name="expand-outline" size={19} color="#202A27" />
+                    </View>
+                  </View>
+                </Pressable>
               </View>
+            </View>
+
+            <View className="flex-row gap-3 px-5 pb-6 pt-5">
+              <Pressable
+                disabled={disabled}
+                className={`h-12 flex-1 flex-row items-center justify-center rounded-full border ${disabled ? "border-[#D8DDDA] bg-[#F0F2F1]" : "border-[#1E584C] bg-white"}`}
+                onPress={() =>
+                  void openUrl(
+                    `tel:${phone}`,
+                    "Calling isn't available on this device.",
+                  )
+                }
+              >
+                <Ionicons
+                  name="call-outline"
+                  size={19}
+                  color={disabled ? "#84908B" : "#1E584C"}
+                />
+                <Text
+                  className={`ml-2 font-bold ${disabled ? "text-[#84908B]" : "text-[#1E584C]"}`}
+                >
+                  Call
+                </Text>
+              </Pressable>
+              <Pressable
+                disabled={disabled}
+                className={`h-12 flex-1 flex-row items-center justify-center rounded-full ${disabled ? "bg-[#D8DDDA]" : "bg-[#1E584C]"}`}
+                onPress={() =>
+                  void openUrl(
+                    `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hello, I'm interested in your listing: ${listing.title}`)}`,
+                    "WhatsApp isn't available on this device.",
+                  )
+                }
+              >
+                <Ionicons name="logo-whatsapp" size={20} color="white" />
+                <Text className="ml-2 font-bold text-white">WhatsApp</Text>
+              </Pressable>
             </View>
           </>
         )}
       />
-      <SafeAreaView
-        edges={["bottom"]}
-        className="absolute bottom-0 left-0 right-0 border-t border-[#E7EAE8] bg-white px-5 pb-3 pt-3"
-      >
-        <View className="flex-row gap-3">
-          <Pressable
-            disabled={disabled}
-            className={`h-12 flex-1 flex-row items-center justify-center rounded-full border ${disabled ? "border-[#D8DDDA] bg-[#F0F2F1]" : "border-[#1E584C] bg-white"}`}
-            onPress={() =>
-              void openUrl(
-                `tel:${phone}`,
-                "Calling isn't available on this device.",
-              )
-            }
-          >
-            <Ionicons
-              name="call-outline"
-              size={19}
-              color={disabled ? "#84908B" : "#1E584C"}
-            />
-            <Text
-              className={`ml-2 font-bold ${disabled ? "text-[#84908B]" : "text-[#1E584C]"}`}
-            >
-              Call
-            </Text>
-          </Pressable>
-          <Pressable
-            disabled={disabled}
-            className={`h-12 flex-1 flex-row items-center justify-center rounded-full ${disabled ? "bg-[#D8DDDA]" : "bg-[#1E584C]"}`}
-            onPress={() =>
-              void openUrl(
-                `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hello, I'm interested in your listing: ${listing.title}`)}`,
-                "WhatsApp isn't available on this device.",
-              )
-            }
-          >
-            <Ionicons name="logo-whatsapp" size={20} color="white" />
-            <Text className="ml-2 font-bold text-white">WhatsApp</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
     </View>
   );
 }

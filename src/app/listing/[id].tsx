@@ -1,6 +1,6 @@
-import { useFavorites } from "@/hooks/useFavorites";
 import { ListingMap } from "@/components/ListingMap";
-import { Ionicons } from "@expo/vector-icons";
+import { useFavorites } from "@/hooks/useFavorites";
+import { EvilIcons, Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -257,12 +257,15 @@ export default function ListingDetailScreen() {
               )}
 
               <View className="mt-8">
-                <Text className="text-2xl font-bold text-[#202A27]">
-                  Where you’ll be
+                <Text className="mb-2 text-lg font-bold text-[#202A27]">
+                  Location
                 </Text>
-                <Text className="mb-5 mt-2 text-base text-[#7E8985]">
-                  {location || listing.city}
-                </Text>
+                <View className="flex-row">
+                  <EvilIcons name="location" size={21} color="#7E8985" />
+                  <Text className="mb-5 text-base text-[#7E8985]">
+                    {location || listing.city}
+                  </Text>
+                </View>
                 <Pressable
                   className="overflow-hidden rounded-[28px]"
                   onPress={() =>
@@ -295,7 +298,11 @@ export default function ListingDetailScreen() {
                       </Text>
                     </View>
                     <View className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm">
-                      <Ionicons name="expand-outline" size={19} color="#202A27" />
+                      <Ionicons
+                        name="expand-outline"
+                        size={19}
+                        color="#202A27"
+                      />
                     </View>
                   </View>
                 </Pressable>

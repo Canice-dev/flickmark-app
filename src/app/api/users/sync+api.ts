@@ -1,13 +1,9 @@
 import { createClerkClient } from "@clerk/backend";
 import { syncUser } from "@/lib/server/db-actions";
+import { getPublicFirstName } from "@/utils/displayName";
 
 const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
-
-function getDisplayName(firstName: string | null, lastName: string | null) {
-  const displayName = [firstName, lastName].filter(Boolean).join(" ").trim();
-  return displayName || null;
-}
 
 export async function POST(request: Request) {
   if (!clerkSecretKey || !clerkPublishableKey) {
@@ -32,7 +28,7 @@ export async function POST(request: Request) {
   const user = await syncUser({
     clerkUserId: userId,
     email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
-    displayName: getDisplayName(clerkUser.firstName, clerkUser.lastName),
+    displayName: getPublicFirstName(clerkUser.firstName, clerkUser.lastName),
     profileImageUrl: clerkUser.imageUrl ?? null,
   });
 

@@ -1,10 +1,6 @@
 import { verifyWebhook } from "@clerk/backend/webhooks";
 import { deleteUserByClerkId, syncUser } from "@/lib/server/db-actions";
-
-function getDisplayName(firstName: string | null, lastName: string | null) {
-  const displayName = [firstName, lastName].filter(Boolean).join(" ").trim();
-  return displayName || null;
-}
+import { getPublicFirstName } from "@/utils/displayName";
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +13,10 @@ export async function POST(request: Request) {
           event.data.email_addresses?.find(
             (address) => address.id === event.data.primary_email_address_id,
           )?.email_address ?? event.data.email_addresses?.[0]?.email_address ?? null,
-        displayName: getDisplayName(event.data.first_name, event.data.last_name),
+        displayName: getPublicFirstName(
+          event.data.first_name,
+          event.data.last_name,
+        ),
         profileImageUrl: event.data.image_url ?? null,
       });
     }

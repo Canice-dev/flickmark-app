@@ -17,22 +17,29 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { getNameParts } from "@/utils/displayName";
 
 export default function EditProfileScreen() {
   const { getToken } = useAuth();
   const { user } = useUser();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
-  const [displayName, setDisplayName] = useState(user?.fullName ?? "");
+  const initialName = getNameParts(user?.firstName, user?.lastName);
+  const [firstName, setFirstName] = useState(initialName.firstName);
+  const [lastName, setLastName] = useState(initialName.lastName);
   const [photoUri, setPhotoUri] = useState(user?.imageUrl);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
-  const savedDisplayName = user?.fullName || user?.firstName || "";
-  const hasNameChanged = displayName.trim() !== savedDisplayName.trim();
+  const savedName = getNameParts(user?.firstName, user?.lastName);
+  const hasNameChanged =
+    firstName.trim() !== savedName.firstName ||
+    lastName.trim() !== savedName.lastName;
 
   useEffect(() => {
     if (!user) return;
-    setDisplayName(user.fullName || user.firstName || "");
+    const name = getNameParts(user.firstName, user.lastName);
+    setFirstName(name.firstName);
+    setLastName(name.lastName);
     setPhotoUri(user.imageUrl);
   }, [user]);
 
@@ -93,21 +100,21 @@ export default function EditProfileScreen() {
 
   const handleSave = async () => {
     if (!user) return;
-    const name = displayName.trim();
-    if (!name) {
-      Alert.alert("Name required", "Enter your display name to continue.");
+    const first = firstName.trim();
+    const last = lastName.trim();
+    if (!first) {
+      Alert.alert("First name required", "Enter your first name to continue.");
       return;
     }
-    if (name.length > 100) {
-      Alert.alert("Name is too long", "Use 100 characters or fewer.");
+    if (first.length > 100 || last.length > 100) {
+      Alert.alert("Name is too long", "Use 100 characters or fewer per field.");
       return;
     }
 
     setIsSaving(true);
     try {
-      // Clerk provides firstName/lastName fields; the app stores their combined
-      // value as the single displayName field in its users table.
-      await user.update({ firstName: name, lastName: "" });
+      await user.update({ firstName: first, lastName: last });
+      await user.updateMetadata({ unsafeMetadata: { displayName: null } });
       await syncProfile();
       router.back();
     } catch (error) {
@@ -159,7 +166,7 @@ export default function EditProfileScreen() {
             ) : (
               <View className="h-28 w-28 items-center justify-center rounded-full bg-primary-soft">
                 <Text className="text-4xl font-semibold text-primary">
-                  {displayName.slice(0, 1).toUpperCase() || "?"}
+                  {firstName.slice(0, 1).toUpperCase() || "?"}
                 </Text>
               </View>
             )}
@@ -180,14 +187,29 @@ export default function EditProfileScreen() {
         </View>
 
         <Text className="mb-2 ml-1 text-sm font-semibold text-foreground">
-          Display name
+          First name
         </Text>
         <TextInput
-          value={displayName}
-          onChangeText={setDisplayName}
+          value={firstName}
+          onChangeText={setFirstName}
           autoCapitalize="words"
-          autoComplete="name"
-          placeholder="Your name"
+          autoComplete="given-name"
+          placeholder="First name"
+          placeholderTextColor={colorScheme === "dark" ? "#858B89" : "#8A918E"}
+          maxLength={100}
+          returnKeyType="next"
+          className="min-h-14 rounded-2xl bg-surface px-4 text-base text-foreground"
+        />
+
+        <Text className="mb-2 ml-1 mt-5 text-sm font-semibold text-foreground">
+          Last name
+        </Text>
+        <TextInput
+          value={lastName}
+          onChangeText={setLastName}
+          autoCapitalize="words"
+          autoComplete="family-name"
+          placeholder="Last name (optional)"
           placeholderTextColor={colorScheme === "dark" ? "#858B89" : "#8A918E"}
           maxLength={100}
           returnKeyType="done"

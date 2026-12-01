@@ -15,6 +15,7 @@ import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useState } from "react";
 import { Alert, Button, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { getFullName } from "@/utils/displayName";
 
 type MenuItemProps = {
   icon: typeof IconSettings2;
@@ -112,7 +113,8 @@ export default function ProfileScreen() {
   const isSeller = useUserStore((state) => state.isSeller);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
-  const displayName = user?.fullName || user?.firstName || "FlickMart member";
+  const displayName =
+    getFullName(user?.firstName, user?.lastName) ?? "FlickMart member";
   const email = user?.primaryEmailAddress?.emailAddress;
 
   const handleSignOut = () => {

@@ -1,4 +1,5 @@
 import { useUserStore } from "@/store/userStore";
+import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useAuth, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sentry from "@sentry/react-native";
@@ -62,6 +63,7 @@ function Section({ children }: { children: React.ReactNode }) {
 }
 
 export default function ProfileScreen() {
+  const { onScroll } = useTabBarScroll();
   const { signOut } = useAuth();
   const { user } = useUser();
   const router = useRouter();
@@ -95,7 +97,9 @@ export default function ProfileScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <ScrollView
-        contentContainerClassName="px-5 pb-10"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerClassName="px-5 pb-32"
         showsVerticalScrollIndicator={false}
       >
         <Text className="pb-5 pt-4 text-[20px] font-semibold tracking-tight text-primary">

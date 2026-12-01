@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 
 type Listing = {
   id: string;
@@ -213,6 +214,7 @@ function ListingCardSkeleton() {
 }
 
 export default function SearchScreen() {
+  const { onScroll } = useTabBarScroll();
   const { colorScheme } = useColorScheme();
   const mutedColor = useThemeColor("--color-muted", "#808084", "#99999E");
   const foregroundColor = useThemeColor(
@@ -343,10 +345,12 @@ export default function SearchScreen() {
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <FlatList
         data={results}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         renderItem={renderResult}
         keyExtractor={(listing) => listing.id}
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="px-5 pb-10 pt-3"
+        contentContainerClassName="px-5 pb-32 pt-3"
         refreshing={isRefreshing}
         onRefresh={() => void loadListings(true)}
         keyboardShouldPersistTaps="handled"

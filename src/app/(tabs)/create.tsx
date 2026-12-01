@@ -1,4 +1,5 @@
 import { useUserStore } from "@/store/userStore";
+import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { File } from "expo-file-system";
@@ -69,6 +70,7 @@ async function responseError(response: Response, fallback: string) {
 }
 
 export default function CreateScreen() {
+  const { onScroll } = useTabBarScroll();
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
@@ -279,6 +281,8 @@ export default function CreateScreen() {
         className="flex-1"
       >
         <ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentContainerClassName="px-5 pb-32 pt-6"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

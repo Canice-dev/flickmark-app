@@ -9,6 +9,7 @@ import IconUser from "@tabler/icons-react-native/IconUser";
 import IconUserFilled from "@tabler/icons-react-native/IconUserFilled";
 import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { TabBarScrollProvider, useTabBarScroll } from "@/hooks/useTabBarScroll";
 import {
   cssInterop,
   useColorScheme,
@@ -103,13 +104,17 @@ function NativeIosTabs({
   activeTintColor,
   inactiveTintColor,
   tabBarBackgroundColor,
+  hidden,
 }: {
   activeTintColor?: string;
   inactiveTintColor?: string;
   tabBarBackgroundColor?: string;
+  hidden: boolean;
 }) {
   return (
     <NativeTabs
+      minimizeBehavior="onScrollUp"
+      hidden={hidden && Number.parseInt(String(Platform.Version), 10) < 26}
       backgroundColor={tabBarBackgroundColor}
       iconColor={{ default: inactiveTintColor, selected: activeTintColor }}
       labelStyle={{
@@ -152,7 +157,8 @@ function NativeIosTabs({
   );
 }
 
-export default function TabsLayout() {
+function TabsNavigator() {
+  const { hidden } = useTabBarScroll();
   const { bottom } = useSafeAreaInsets();
   const activeTintColor = useThemeColor("--color-foreground");
   const inactiveTintColor = useThemeColor("--color-muted");
@@ -164,6 +170,7 @@ export default function TabsLayout() {
         activeTintColor={activeTintColor}
         inactiveTintColor={inactiveTintColor}
         tabBarBackgroundColor={tabBarBackgroundColor}
+        hidden={hidden}
       />
     );
   }
@@ -179,6 +186,11 @@ export default function TabsLayout() {
           />
         ),
         tabBarStyle: {
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          transform: [{ translateY: hidden ? 120 : 0 }],
           backgroundColor: "transparent",
           elevation: 0,
           shadowColor: activeTintColor,
@@ -266,5 +278,13 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+  );
+}
+
+export default function TabsLayout() {
+  return (
+    <TabBarScrollProvider>
+      <TabsNavigator />
+    </TabBarScrollProvider>
   );
 }

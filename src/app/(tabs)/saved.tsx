@@ -1,4 +1,5 @@
 import { FavoriteListing, useFavorites } from "@/hooks/useFavorites";
+import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -141,6 +142,7 @@ function SavedListingCard({
 }
 
 export default function SavedScreen() {
+  const { onScroll } = useTabBarScroll();
   const router = useRouter();
   const { refreshFavorites, toggleFavorite } = useFavorites();
   const [listings, setListings] = useState<FavoriteListing[]>([]);
@@ -198,8 +200,10 @@ export default function SavedScreen() {
       ) : (
         <FlatList
           data={listings}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           keyExtractor={(listing) => listing.id}
-          contentContainerStyle={{ paddingBottom: 28, flexGrow: 1 }}
+          contentContainerStyle={{ paddingBottom: 120, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           onRefresh={() => void loadFavorites()}
           refreshing={isLoading}

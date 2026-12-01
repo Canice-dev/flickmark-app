@@ -1,4 +1,5 @@
 import { useFavorites } from "@/hooks/useFavorites";
+import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -206,6 +207,7 @@ function ListingCardSkeleton() {
 }
 
 export default function HomeScreen() {
+  const { onScroll } = useTabBarScroll();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const insets = useSafeAreaInsets();
@@ -385,10 +387,12 @@ export default function HomeScreen() {
 
       <FlatList
         data={visibleListings}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         renderItem={renderListing}
         keyExtractor={(listing) => listing.id}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: headerHeight, paddingBottom: 28 }}
+        contentContainerStyle={{ paddingTop: headerHeight, paddingBottom: 120 }}
         refreshing={isRefreshing}
         onRefresh={() => void loadListings(true)}
         ListHeaderComponent={

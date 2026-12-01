@@ -9,6 +9,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@neondatabase/serverless": "^1.1.0",
     "@sentry/react-native": "^8.37.0",
+    "@tabler/icons-react-native": "^3.54.0",
     "babel-preset-expo": "^57.0.10",
     "drizzle-orm": "^0.45.2",
     "expo": "~57.0.20",

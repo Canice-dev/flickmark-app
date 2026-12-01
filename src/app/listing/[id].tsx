@@ -7,12 +7,12 @@ import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   FlatList,
   Linking,
   Pressable,
+  ScrollView,
   Share,
   Text,
   View,
@@ -79,7 +79,6 @@ export default function ListingDetailScreen() {
     "#EEEEF0",
   );
   const mutedColor = useThemeColor("--color-muted", "#808084", "#99999E");
-  const primaryColor = useThemeColor("--color-primary", "#1A1A1A", "#E8EAEB");
   const dangerColor = useThemeColor("--color-danger", "#DC4848", "#FF7070");
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -167,15 +166,7 @@ export default function ListingDetailScreen() {
   };
 
   if (loading)
-    return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <StatusBar style={isDark ? "light" : "dark"} />
-        <ActivityIndicator color={primaryColor} />
-        <Text className="mt-3 text-sm text-muted">
-          Loading listing…
-        </Text>
-      </SafeAreaView>
-    );
+    return <ListingDetailSkeleton isDark={isDark} topInset={insets.top} />;
   if (!listing)
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background px-6">
@@ -476,6 +467,68 @@ export default function ListingDetailScreen() {
           </Pressable>
         </View>
       </Animated.View>
+    </View>
+  );
+}
+
+function ListingDetailSkeleton({
+  isDark,
+  topInset,
+}: {
+  isDark: boolean;
+  topInset: number;
+}) {
+  return (
+    <View className="flex-1 bg-background">
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View className="h-[300px] rounded-b-[28px] bg-primary-soft" />
+
+        <View className="px-5 pb-8 pt-5">
+          <View className="flex-row items-center justify-between">
+            <View className="h-8 w-[58%] rounded-xl bg-border" />
+            <View className="h-8 w-24 rounded-xl bg-border" />
+          </View>
+
+          <View className="mt-7">
+            <View className="h-6 w-32 rounded-lg bg-border" />
+            <View className="mt-4 h-4 w-full rounded-full bg-border" />
+            <View className="mt-2 h-4 w-[94%] rounded-full bg-border" />
+            <View className="mt-2 h-4 w-[72%] rounded-full bg-border" />
+          </View>
+
+          <View className="mt-8">
+            <View className="mb-3 h-6 w-28 rounded-lg bg-border" />
+            <View className="mb-5 flex-row items-center">
+              <View className="mr-2 h-5 w-5 rounded-full bg-border" />
+              <View className="h-4 w-[68%] rounded-full bg-border" />
+            </View>
+            <View className="h-[280px] overflow-hidden rounded-[28px] bg-primary-soft p-4">
+              <View className="h-12 rounded-full bg-border" />
+              <View className="ml-auto mt-4 h-11 w-11 rounded-full bg-border" />
+            </View>
+          </View>
+
+          <View className="mt-8 flex-row items-center justify-between">
+            <View className="h-6 w-24 rounded-lg bg-border" />
+            <View className="flex-row gap-3">
+              <View className="h-12 w-16 rounded-full bg-primary-soft" />
+              <View className="h-12 w-16 rounded-full bg-primary-soft" />
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View
+        className="absolute left-4 right-4 flex-row items-center justify-between"
+        style={{ top: topInset + 8 }}
+      >
+        <View className="h-10 w-10 rounded-full bg-border" />
+        <View className="flex-row gap-2">
+          <View className="h-10 w-10 rounded-full bg-border" />
+          <View className="h-10 w-10 rounded-full bg-border" />
+        </View>
+      </View>
     </View>
   );
 }

@@ -1,63 +1,104 @@
-import { useUserStore } from "@/store/userStore";
 import { useTabBarScroll } from "@/hooks/useTabBarScroll";
+import { useUserStore } from "@/store/userStore";
 import { useAuth, useUser } from "@clerk/expo";
-import { Ionicons } from "@expo/vector-icons";
 import * as Sentry from "@sentry/react-native";
+import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
+import IconCirclePlus from "@tabler/icons-react-native/IconCirclePlus";
+import IconCreditCard from "@tabler/icons-react-native/IconCreditCard";
+import IconHelp from "@tabler/icons-react-native/IconHelp";
+import IconLogout from "@tabler/icons-react-native/IconLogout";
+import IconSettings2 from "@tabler/icons-react-native/IconSettings2";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useColorScheme } from "nativewind";
+import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useState } from "react";
 import { Alert, Button, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type MenuItemProps = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: typeof IconSettings2;
   label: string;
+  onPress: () => void;
   destructive?: boolean;
-  onPress?: () => void;
 };
+
+function toHexColor(channels: unknown, fallback: string) {
+  if (typeof channels !== "string") return fallback;
+  const values = channels
+    .match(/-?\d+(?:\.\d+)?/g)
+    ?.slice(0, 3)
+    .map(Number);
+  if (
+    !values ||
+    values.length !== 3 ||
+    values.some((value) => !Number.isFinite(value))
+  ) {
+    return fallback;
+  }
+
+  return `#${values
+    .map((value) =>
+      Math.round(Math.max(0, Math.min(255, value)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+function useGlobalColor(variable: string, fallback: string) {
+  return toHexColor(useUnstableNativeVariable(variable), fallback);
+}
 
 function MenuItem({
   icon,
   label,
-  destructive = false,
   onPress,
+  destructive = false,
 }: MenuItemProps) {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const iconColor = destructive ? "#D95757" : isDark ? "#A7B1AD" : "#68736F";
+  const foregroundColor = useGlobalColor(
+    "--color-foreground",
+    colorScheme === "dark" ? "#EEEEF0" : "#161616",
+  );
+  const dangerColor = useGlobalColor(
+    "--color-danger",
+    colorScheme === "dark" ? "#FF7070" : "#DC4848",
+  );
+  const Icon = icon;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="flex-row items-center px-4 py-3.5 active:bg-[#F7F8F8] dark:active:bg-[#272A29]"
+      className="py-4 flex-row items-center px-4 active:opacity-70"
       onPress={onPress}
     >
-      <View className="h-7 w-7 items-center justify-center">
-        <Ionicons name={icon} size={18} color={iconColor} />
-      </View>
+      <Icon
+        size={22}
+        color={destructive ? dangerColor : foregroundColor}
+        strokeWidth={1.8}
+      />
       <Text
-        className={`ml-2.5 flex-1 text-[14px] font-medium ${
-          destructive ? "text-[#D95757]" : "text-foreground"
+        className={`ml-4 flex-1 text-[15px] font-medium ${
+          destructive ? "text-danger" : "text-foreground"
         }`}
       >
         {label}
       </Text>
-      <Ionicons
-        name="chevron-forward"
-        size={17}
-        color={destructive ? "#E59B9B" : isDark ? "#7F8B86" : "#9AA39F"}
+      <IconChevronRight
+        size={19}
+        color={destructive ? dangerColor : foregroundColor}
+        strokeWidth={1.8}
       />
     </Pressable>
   );
 }
 
-function Section({ children }: { children: React.ReactNode }) {
+function MenuGroup({ children }: { children: React.ReactNode }) {
   return (
-    <View className="mt-6">
-      <View className="overflow-hidden rounded-2xl bg-surface">{children}</View>
+    <View className="overflow-hidden rounded-2xl bg-surface py-1">
+      {children}
     </View>
   );
 }
@@ -78,7 +119,7 @@ export default function ProfileScreen() {
     Alert.alert("Sign out?", "You can sign back in whenever you need to.", [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Ok",
+        text: "Log out",
         style: "destructive",
         onPress: async () => {
           try {
@@ -93,6 +134,10 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const showComingSoon = (feature: string) => {
+    Alert.alert(feature, "This section is coming soon.");
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
@@ -102,61 +147,99 @@ export default function ProfileScreen() {
         contentContainerClassName="px-5 pb-32"
         showsVerticalScrollIndicator={false}
       >
-        <Text className="pb-5 pt-4 text-[20px] font-semibold tracking-tight text-primary">
-          Profile
-        </Text>
-
-        <View className="flex-row items-center px-1 py-1">
-          {user?.imageUrl && !avatarFailed ? (
-            <Image
-              source={{ uri: user.imageUrl }}
-              contentFit="cover"
-              style={{ width: 58, height: 58, borderRadius: 29 }}
-              onError={() => setAvatarFailed(true)}
-            />
-          ) : (
-            <View className="h-[58px] w-[58px] items-center justify-center rounded-full bg-[#183C35]">
-              <Text className="text-xl font-bold text-white">
-                {displayName.slice(0, 1).toUpperCase()}
-              </Text>
-            </View>
-          )}
-          <View className="ml-3 flex-1">
-            <Text
-              className="text-[16px] font-bold text-foreground"
-              numberOfLines={1}
-            >
-              {displayName}
-            </Text>
-            {email && (
-              <Text className="mt-0.5 text-[12px] text-muted" numberOfLines={1}>
-                {email}
-              </Text>
+        <View className="items-center pb-8 pt-8">
+          <View className="h-[116px] w-[116px] items-center justify-center rounded-full p-1">
+            {user?.imageUrl && !avatarFailed ? (
+              <Image
+                source={{ uri: user.imageUrl }}
+                contentFit="cover"
+                style={{ width: 90, height: 90, borderRadius: 52 }}
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : (
+              <View className="h-[104px] w-[104px] items-center justify-center rounded-full bg-primary-soft">
+                <Text className="text-4xl font-semibold text-primary">
+                  {displayName.slice(0, 1).toUpperCase()}
+                </Text>
+              </View>
             )}
-            <Text className="mt-1.5 text-[12px] font-medium text-[#4E746A] dark:text-[#83B5A7]">
-              {isSeller ? "Seller account" : "Buyer account"}
-            </Text>
           </View>
+
+          <Text
+            className="max-w-full text-center text-[20px] font-semibold tracking-tight text-foreground"
+            numberOfLines={1}
+          >
+            {displayName}
+          </Text>
+          <Text
+            className="mt-1 text-[14px] font-medium text-muted"
+            numberOfLines={1}
+          >
+            {email}
+          </Text>
+          <Text className="mt-1 text-[14px] text-primary">
+            {isSeller ? "Seller account" : "Buyer account"}
+          </Text>
+
+          <Pressable
+            accessibilityRole="button"
+            className="mt-6 min-h-[50px] items-center justify-center rounded-full bg-primary px-8 active:opacity-80"
+            onPress={() => router.push("/edit-profile")}
+          >
+            <Text className="text-base font-bold text-background">
+              Edit Profile
+            </Text>
+          </Pressable>
         </View>
 
-        <Section>
-          <MenuItem icon="settings-outline" label="Account settings" />
-          <MenuItem icon="help-circle-outline" label="Get help" />
-          <MenuItem icon="document-text-outline" label="Legal" />
+        <Text className="mb-2 text-base font-semibold text-muted">General</Text>
+        <MenuGroup>
           <MenuItem
-            icon="log-out-outline"
-            label="Logout"
-            destructive
-            onPress={handleSignOut}
+            icon={IconSettings2}
+            label="Settings"
+            onPress={() => showComingSoon("Settings")}
           />
-        </Section>
+          <MenuItem
+            icon={IconCreditCard}
+            label="Billing details"
+            onPress={() => showComingSoon("Billing details")}
+          />
+          {isSeller && (
+            <MenuItem
+              icon={IconCirclePlus}
+              label="Create list"
+              onPress={() => router.push("/(tabs)/create")}
+            />
+          )}
+        </MenuGroup>
 
-        <Button
-          title="Try!"
-          onPress={() => {
-            Sentry.captureException(new Error("First error"));
-          }}
-        />
+        <View className="mt-5">
+          <Text className="mb-2 text-base font-semibold text-muted">
+            Support
+          </Text>
+          <MenuGroup>
+            <MenuItem
+              icon={IconHelp}
+              label="Help & Support"
+              onPress={() => showComingSoon("Help & Support")}
+            />
+            <MenuItem
+              icon={IconLogout}
+              label="Log out"
+              destructive
+              onPress={handleSignOut}
+            />
+          </MenuGroup>
+        </View>
+
+        <View className="mt-6 px-1">
+          <Button
+            title="Try!"
+            onPress={() => {
+              Sentry.captureException(new Error("First error"));
+            }}
+          />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

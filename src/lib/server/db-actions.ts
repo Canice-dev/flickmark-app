@@ -54,7 +54,8 @@ export type SyncUserInput = {
 
 /**
  * Creates the application profile for a verified Clerk user if it is missing.
- * Existing profile data is never overwritten by a later authentication sync.
+ * On an authenticated profile sync, keep Clerk-managed profile fields aligned
+ * while preserving other application-owned profile data.
  */
 export async function syncUser(input: SyncUserInput) {
   const [createdUser] = await db
@@ -62,7 +63,12 @@ export async function syncUser(input: SyncUserInput) {
     .values(input)
     .onConflictDoUpdate({
       target: users.clerkUserId,
-      set: { email: input.email, updatedAt: new Date() },
+      set: {
+        email: input.email,
+        displayName: input.displayName,
+        profileImageUrl: input.profileImageUrl,
+        updatedAt: new Date(),
+      },
     })
     .returning();
 

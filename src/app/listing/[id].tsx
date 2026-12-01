@@ -4,7 +4,7 @@ import { EvilIcons, Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useColorScheme } from "nativewind";
+import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -47,11 +47,40 @@ const formatPrice = (price: string) => {
     : "Price on request";
 };
 
+function toHexColor(channels: unknown, fallback: string) {
+  if (typeof channels !== "string") return fallback;
+  const values = channels.trim().split(/\s+/).map(Number);
+  if (values.length !== 3 || values.some((value) => !Number.isFinite(value))) {
+    return fallback;
+  }
+  return `#${values.map((value) => Math.max(0, Math.min(255, value)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function useThemeColor(
+  variable: string,
+  lightFallback: string,
+  darkFallback: string,
+) {
+  const { colorScheme } = useColorScheme();
+  return toHexColor(
+    useUnstableNativeVariable(variable),
+    colorScheme === "dark" ? darkFallback : lightFallback,
+  );
+}
+
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
+  const foregroundColor = useThemeColor(
+    "--color-foreground",
+    "#161616",
+    "#EEEEF0",
+  );
+  const mutedColor = useThemeColor("--color-muted", "#808084", "#99999E");
+  const primaryColor = useThemeColor("--color-primary", "#1A1A1A", "#E8EAEB");
+  const dangerColor = useThemeColor("--color-danger", "#DC4848", "#FF7070");
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [listing, setListing] = useState<Listing | null>(null);
@@ -139,31 +168,31 @@ export default function ListingDetailScreen() {
 
   if (loading)
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-[#F5F6F7] dark:bg-[#121212]">
+      <SafeAreaView className="flex-1 items-center justify-center bg-background">
         <StatusBar style={isDark ? "light" : "dark"} />
-        <ActivityIndicator color={isDark ? "#83B5A7" : "#1E584C"} />
-        <Text className="mt-3 text-sm text-[#7E8985] dark:text-[#A7B0AC]">
+        <ActivityIndicator color={primaryColor} />
+        <Text className="mt-3 text-sm text-muted">
           Loading listing…
         </Text>
       </SafeAreaView>
     );
   if (!listing)
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-[#F5F6F7] px-6 dark:bg-[#121212]">
+      <SafeAreaView className="flex-1 items-center justify-center bg-background px-6">
         <StatusBar style={isDark ? "light" : "dark"} />
         <Ionicons
           name="alert-circle-outline"
           size={38}
-          color={isDark ? "#A7B0AC" : "#84908B"}
+          color={mutedColor}
         />
-        <Text className="mt-4 text-center text-base font-bold text-[#263330] dark:text-[#F1F4F2]">
+        <Text className="mt-4 text-center text-base font-bold text-foreground">
           This listing is no longer available.
         </Text>
         <Pressable
-          className="mt-5 rounded-full bg-[#183C35] px-5 py-3"
+          className="mt-5 rounded-full bg-primary px-5 py-3"
           onPress={() => router.back()}
         >
-          <Text className="font-semibold text-white">Go back</Text>
+          <Text className="font-semibold text-on-primary">Go back</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -181,7 +210,7 @@ export default function ListingDetailScreen() {
     .replace(/^0/, "234");
 
   return (
-    <View className="flex-1 bg-[#F5F6F7] dark:bg-[#121212]">
+    <View className="flex-1 bg-background">
       <StatusBar style="light" />
       <FlatList
         data={[listing]}
@@ -192,7 +221,7 @@ export default function ListingDetailScreen() {
         contentContainerStyle={{ paddingBottom: 104 }}
         renderItem={() => (
           <>
-            <View className="h-[300px] overflow-hidden bg-[#E7EAE8] dark:bg-[#272A29]">
+            <View className="h-[300px] overflow-hidden bg-primary-soft">
               {listing.imageUrls.length ? (
                 <FlatList
                   data={listing.imageUrls}
@@ -218,16 +247,16 @@ export default function ListingDetailScreen() {
                   <Ionicons
                     name="image-outline"
                     size={44}
-                    color={isDark ? "#A7B0AC" : "#84908B"}
+                    color={mutedColor}
                   />
-                  <Text className="mt-2 text-sm text-[#7E8985] dark:text-[#A7B0AC]">
+                  <Text className="mt-2 text-sm text-muted">
                     No photos available
                   </Text>
                 </View>
               )}
               {disabled && (
-                <View className="absolute bottom-4 left-4 rounded-full bg-[#FFF3D5] px-3 py-1.5">
-                  <Text className="text-xs font-bold text-[#916000]">Sold</Text>
+                <View className="absolute bottom-4 left-4 rounded-full bg-warning px-3 py-1.5">
+                  <Text className="text-xs font-bold text-on-warning">Sold</Text>
                 </View>
               )}
               {listing.imageUrls.length > 1 && (
@@ -242,18 +271,18 @@ export default function ListingDetailScreen() {
               <View className="flex-row items-start">
                 <Text
                   numberOfLines={2}
-                  className="mt-1 min-w-0 flex-1 text-2xl font-bold leading-8 text-[#202A27] dark:text-[#F1F4F2]"
+                  className="mt-1 min-w-0 flex-1 text-2xl font-bold leading-8 text-foreground"
                 >
                   {listing.title}
                 </Text>
-                <Text className="ml-3 mt-1 shrink-0 text-right text-2xl font-bold leading-8 text-[#202A27] dark:text-[#F1F4F2]">
+                <Text className="ml-3 mt-1 shrink-0 text-right text-2xl font-bold leading-8 text-foreground">
                   {formatPrice(listing.price)}
                 </Text>
               </View>
-              <Text className="mb-2 mt-7 text-lg font-bold text-[#202A27] dark:text-[#F1F4F2]">
+              <Text className="mb-2 mt-7 text-lg font-bold text-foreground">
                 Description
               </Text>
-              <Text className="text-[15px] leading-6 text-[#52605B] dark:text-[#C1C9C5]">
+              <Text className="text-[15px] leading-6 text-muted">
                 {description}
               </Text>
               {longDescription && (
@@ -261,23 +290,23 @@ export default function ListingDetailScreen() {
                   className="mt-2 self-start"
                   onPress={() => setExpanded(!expanded)}
                 >
-                  <Text className="text-sm font-bold text-[#1E584C] dark:text-[#83B5A7]">
+                  <Text className="text-sm font-bold text-primary">
                     {expanded ? "Show less" : "Read more"}
                   </Text>
                 </Pressable>
               )}
 
               <View className="mt-8">
-                <Text className="mb-2 text-lg font-bold text-[#202A27] dark:text-[#F1F4F2]">
+                <Text className="mb-2 text-lg font-bold text-foreground">
                   Location
                 </Text>
                 <View className="flex-row">
                   <EvilIcons
                     name="location"
                     size={21}
-                    color={isDark ? "#A7B0AC" : "#7E8985"}
+                    color={mutedColor}
                   />
-                  <Text className="mb-5 text-base text-[#7E8985] dark:text-[#A7B0AC]">
+                  <Text className="mb-5 text-base text-muted">
                     {location || listing.city}
                   </Text>
                 </View>
@@ -303,24 +332,24 @@ export default function ListingDetailScreen() {
                     height={280}
                   />
                   <View className="absolute left-3 right-3 top-3 flex-row items-center justify-between">
-                    <View className="h-12 flex-1 flex-row items-center rounded-full bg-white px-4 shadow-sm dark:bg-[#272A29]">
+                    <View className="h-12 flex-1 flex-row items-center rounded-full bg-surface px-4 shadow-sm">
                       <Ionicons
                         name="search"
                         size={18}
-                        color={isDark ? "#F1F4F2" : "#202A27"}
+                        color={foregroundColor}
                       />
                       <Text
                         numberOfLines={1}
-                        className="ml-3 flex-1 text-sm font-semibold text-[#52605B] dark:text-[#C1C9C5]"
+                        className="ml-3 flex-1 text-sm font-semibold text-muted"
                       >
                         Explore this area
                       </Text>
                     </View>
-                    <View className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm dark:bg-[#272A29]">
+                    <View className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-surface shadow-sm">
                       <Ionicons
                         name="expand-outline"
                         size={19}
-                        color={isDark ? "#F1F4F2" : "#202A27"}
+                        color={foregroundColor}
                       />
                     </View>
                   </View>
@@ -329,7 +358,7 @@ export default function ListingDetailScreen() {
             </View>
 
             <View className="flex-row items-center px-5 pb-6 pt-5">
-              <Text className="text-lg font-bold text-[#202A27] dark:text-[#F1F4F2]">
+              <Text className="text-lg font-bold text-foreground">
                 Contact
               </Text>
               <View className="ml-auto flex-row gap-3">
@@ -339,8 +368,8 @@ export default function ListingDetailScreen() {
                   accessibilityLabel="Call seller"
                   className={`h-12 w-16 items-center justify-center rounded-full ${
                     disabled
-                      ? "bg-[#F0F2F1]  dark:bg-[#272A29]"
-                      : " bg-surface dark:bg-surface"
+                      ? "bg-primary-soft"
+                      : "bg-surface"
                   }`}
                   onPress={() =>
                     void openUrl(
@@ -354,12 +383,8 @@ export default function ListingDetailScreen() {
                     size={19}
                     color={
                       disabled
-                        ? isDark
-                          ? "#A7B0AC"
-                          : "#84908B"
-                        : isDark
-                        ? "#FFFFFF"
-                          : "#1A1A1A"
+                        ? mutedColor
+                        : foregroundColor
                     }
                   />
                 </Pressable>
@@ -368,7 +393,7 @@ export default function ListingDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Message seller on WhatsApp"
                   className={`h-12 w-16 items-center justify-center rounded-full ${
-                    disabled ? "bg-[#D8DDDA] dark:bg-[#25D366]" : "bg-[#25D366]"
+                    disabled ? "bg-primary-soft" : "bg-[#25D366]"
                   }`}
                   onPress={() =>
                     void openUrl(
@@ -381,7 +406,7 @@ export default function ListingDetailScreen() {
                     name="logo-whatsapp"
                     size={20}
                     color={
-                      disabled ? (isDark ? "#818B86" : "#84908B") : "white"
+                      disabled ? mutedColor : "white"
                     }
                   />
                 </Pressable>
@@ -435,7 +460,7 @@ export default function ListingDetailScreen() {
             <Ionicons
               name={saved ? "heart" : "heart-outline"}
               size={20}
-              color={saved ? "#F26B6B" : "white"}
+              color={saved ? dangerColor : "white"}
             />
           </Pressable>
           <Pressable

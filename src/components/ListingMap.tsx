@@ -57,7 +57,13 @@ export function ListingMap({
   `;
 
   return (
-    <View style={[styles.map, height ? { height } : styles.fill]}>
+    <View
+      style={[
+        styles.map,
+        height ? { height } : styles.fill,
+        !height && styles.fullscreen,
+      ]}
+    >
       <WebView
         source={{ uri: mapUrl }}
         style={styles.webview}
@@ -78,6 +84,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 28,
     backgroundColor: "#EEECE6",
+  },
+  fullscreen: {
+    borderRadius: 0,
   },
   fill: {
     flex: 1,

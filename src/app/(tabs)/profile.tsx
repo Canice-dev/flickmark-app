@@ -197,7 +197,7 @@ export default function ProfileScreen() {
           <MenuItem
             icon={IconSettings2}
             label="Settings"
-            onPress={() => showComingSoon("Settings")}
+            onPress={() => router.push("/settings")}
           />
           <MenuItem
             icon={IconCreditCard}

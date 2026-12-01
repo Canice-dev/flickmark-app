@@ -1,6 +1,6 @@
 import { useAuth, useUser } from "@clerk/expo";
-import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
 import IconCamera from "@tabler/icons-react-native/IconCamera";
+import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -126,11 +126,11 @@ export default function EditProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
-      <View className="flex-row items-center px-5 pb-3 pt-2">
+      <View className="flex-row items-center px-5 pb-3 pt-2  h-12 justify-center">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          className="h-11 w-11 items-center justify-center rounded-full bg-surface"
+          className="absolute left-5 h-12 w-12 items-center justify-center rounded-full bg-surface"
           onPress={() => router.back()}
         >
           <IconChevronLeft

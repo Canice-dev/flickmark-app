@@ -1,7 +1,7 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "./db/client";
-import { favorites, listings, users } from "./db/schema";
+import { analyticsEvents, favorites, listings, users } from "./db/schema";
 
 const listingOwner = alias(users, "listing_owner");
 
@@ -81,9 +81,33 @@ export async function syncUser(input: SyncUserInput) {
 
 /** Permanently deletes a user and all records that reference them with cascade rules. */
 export async function deleteUserByClerkId(clerkUserId: string) {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!user) return null;
+
+  const ownedListings = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(eq(listings.ownerId, user.id));
+
+  await db
+    .delete(analyticsEvents)
+    .where(
+      or(
+        eq(analyticsEvents.userId, user.id),
+        ...(ownedListings.length
+          ? [inArray(analyticsEvents.listingId, ownedListings.map(({ id }) => id))]
+          : []),
+      ),
+    );
+
   const [deletedUser] = await db
     .delete(users)
-    .where(eq(users.clerkUserId, clerkUserId))
+    .where(eq(users.id, user.id))
     .returning({ id: users.id });
 
   return deletedUser ?? null;

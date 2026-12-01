@@ -9,7 +9,16 @@ import IconUser from "@tabler/icons-react-native/IconUser";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { useAuth } from "@clerk/expo";
+import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type SettingsIcon = typeof IconUser;
@@ -19,6 +28,8 @@ type SettingsItemProps = {
   label: string;
   onPress: () => void;
   destructive?: boolean;
+  disabled?: boolean;
+  trailing?: React.ReactNode;
 };
 
 function toHexColor(channels: unknown, fallback: string) {
@@ -54,6 +65,8 @@ function SettingsItem({
   label,
   onPress,
   destructive = false,
+  disabled = false,
+  trailing,
 }: SettingsItemProps) {
   const { colorScheme } = useColorScheme();
   const foregroundColor = useGlobalColor(
@@ -71,6 +84,7 @@ function SettingsItem({
       accessibilityRole="button"
       accessibilityLabel={label}
       className="min-h-[54px] flex-row items-center px-4 active:opacity-70"
+      disabled={disabled}
       onPress={onPress}
     >
       <Icon size={22} color={iconColor} strokeWidth={1.8} />
@@ -81,7 +95,9 @@ function SettingsItem({
       >
         {label}
       </Text>
-      <IconChevronRight size={17} color={iconColor} strokeWidth={1.8} />
+      {trailing ?? (
+        <IconChevronRight size={17} color={iconColor} strokeWidth={1.8} />
+      )}
     </Pressable>
   );
 }
@@ -107,7 +123,9 @@ function SettingsSection({
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { getToken, signOut } = useAuth();
   const { colorScheme } = useColorScheme();
+  const [isDeleting, setIsDeleting] = useState(false);
   const foregroundColor = useGlobalColor(
     "--color-foreground",
     colorScheme === "dark" ? "#EEEEF0" : "#161616",
@@ -115,6 +133,47 @@ export default function SettingsScreen() {
 
   const showComingSoon = (feature: string) => {
     Alert.alert(feature, "This setting is coming soon.");
+  };
+
+  const deleteAccount = async () => {
+    setIsDeleting(true);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Your session has expired. Please sign in again.");
+
+      const response = await fetch("/api/users/delete", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error("We couldn't delete your account. Please try again.");
+
+      await signOut();
+      router.replace("/(auth)");
+    } catch (error) {
+      Alert.alert(
+        "Couldn't delete account",
+        error instanceof Error
+          ? error.message
+          : "Please try again. Contact support if the problem continues.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      "Delete your account?",
+      "This permanently deletes your account, listings, saved items, and uploaded photos. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: () => void deleteAccount(),
+        },
+      ],
+    );
   };
 
   return (
@@ -176,7 +235,13 @@ export default function SettingsScreen() {
             icon={IconTrash}
             label="Delete account"
             destructive
-            onPress={() => showComingSoon("Delete account")}
+            disabled={isDeleting}
+            trailing={
+              isDeleting ? (
+                <ActivityIndicator color={colorScheme === "dark" ? "#FF7070" : "#DC4848"} />
+              ) : undefined
+            }
+            onPress={confirmDeleteAccount}
           />
         </SettingsSection>
       </ScrollView>

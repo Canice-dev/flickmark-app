@@ -40,9 +40,7 @@ export const users = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [
-    uniqueIndex("users_clerk_user_id_unique").on(table.clerkUserId),
-  ],
+  (table) => [uniqueIndex("users_clerk_user_id_unique").on(table.clerkUserId)],
 );
 
 export const listings = pgTable(
@@ -115,7 +113,13 @@ export const reports = pgTable(
       .defaultNow(),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   },
-  (table) => [index("reports_status_created_at_idx").on(table.status, table.createdAt)],
+  (table) => [
+    index("reports_status_created_at_idx").on(table.status, table.createdAt),
+    uniqueIndex("reports_reporter_listing_unique").on(
+      table.reporterId,
+      table.listingId,
+    ),
+  ],
 );
 
 export const analyticsEvents = pgTable(
@@ -123,7 +127,9 @@ export const analyticsEvents = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     name: varchar("name", { length: 100 }).notNull(),
-    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     sessionId: varchar("session_id", { length: 255 }),
     listingId: uuid("listing_id").references(() => listings.id, {
       onDelete: "set null",
@@ -133,5 +139,10 @@ export const analyticsEvents = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [index("analytics_events_name_created_at_idx").on(table.name, table.createdAt)],
+  (table) => [
+    index("analytics_events_name_created_at_idx").on(
+      table.name,
+      table.createdAt,
+    ),
+  ],
 );

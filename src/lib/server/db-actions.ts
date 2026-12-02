@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "./db/client";
-import { analyticsEvents, favorites, listings, users } from "./db/schema";
+import { analyticsEvents, favorites, listings, reports, users } from "./db/schema";
 
 const listingOwner = alias(users, "listing_owner");
 
@@ -50,6 +50,11 @@ export type SyncUserInput = {
   email: string | null;
   displayName: string | null;
   profileImageUrl: string | null;
+};
+
+export type CreateReportInput = {
+  reason: string;
+  detail: string | null;
 };
 
 /**
@@ -193,6 +198,63 @@ export async function getListingById(listingId: string) {
     .where(and(eq(listings.id, listingId), visibleListing()));
 
   return listing ?? null;
+}
+
+/** Checks whether an authenticated user has already reported a listing. */
+export async function hasReportedListing(
+  clerkUserId: string,
+  listingId: string,
+) {
+  const [report] = await db
+    .select({ id: reports.id })
+    .from(reports)
+    .innerJoin(users, eq(reports.reporterId, users.id))
+    .where(and(eq(users.clerkUserId, clerkUserId), eq(reports.listingId, listingId)))
+    .limit(1);
+
+  return Boolean(report);
+}
+
+/** Stores a report for a visible listing from an authenticated marketplace user. */
+export async function createReport(
+  clerkUserId: string,
+  listingId: string,
+  input: CreateReportInput,
+) {
+  const [reporter] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!reporter) throw new Error("User profile was not found");
+
+  const [listing] = await db
+    .select({ id: listings.id, ownerId: listings.ownerId })
+    .from(listings)
+    .where(and(eq(listings.id, listingId), visibleListing()))
+    .limit(1);
+
+  if (!listing) throw new Error("Listing is unavailable");
+  if (listing.ownerId === reporter.id) {
+    throw new Error("You cannot report your own listing");
+  }
+  if (await hasReportedListing(clerkUserId, listingId)) {
+    throw new Error("Listing already reported");
+  }
+
+  const [report] = await db
+    .insert(reports)
+    .values({
+      reporterId: reporter.id,
+      listingId: listing.id,
+      reason: input.reason,
+      detail: input.detail,
+    })
+    .returning({ id: reports.id });
+
+  if (!report) throw new Error("Report could not be saved");
+  return report;
 }
 
 /** Returns every listing owned by the authenticated Clerk user. */

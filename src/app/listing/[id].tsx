@@ -1,12 +1,15 @@
 import { ListingMap } from "@/components/ListingMap";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useAuth } from "@clerk/expo";
 import { EvilIcons, Ionicons } from "@expo/vector-icons";
+import IconFlagFilled from "@tabler/icons-react-native/IconFlagFilled";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   FlatList,
@@ -71,6 +74,7 @@ function useThemeColor(
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { getToken } = useAuth();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
   const foregroundColor = useThemeColor(
@@ -84,6 +88,8 @@ export default function ListingDetailScreen() {
   const { width } = useWindowDimensions();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasReportedListing, setHasReportedListing] = useState(false);
+  const [reportStatusLoading, setReportStatusLoading] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [navigationVisible, setNavigationVisible] = useState(true);
@@ -142,6 +148,74 @@ export default function ListingDetailScreen() {
     void refreshFavorites().catch(() => undefined);
   }, [refreshFavorites]);
 
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const refreshReportStatus = async () => {
+        try {
+          const token = await getToken();
+          if (!token) {
+            if (active) setHasReportedListing(false);
+            return;
+          }
+
+          const response = await fetch(
+            `/api/reports?listingId=${encodeURIComponent(id)}`,
+            { headers: { Authorization: `Bearer ${token}` } },
+          );
+          if (!response.ok) throw new Error("Unable to load report status");
+          const result = (await response.json()) as { reported: boolean };
+          if (active) setHasReportedListing(result.reported);
+        } catch {
+          if (active) setHasReportedListing(false);
+        }
+      };
+
+      void refreshReportStatus();
+      return () => {
+        active = false;
+      };
+    }, [getToken, id]),
+  );
+
+  const handleReportPress = async (listingId: string) => {
+    if (reportStatusLoading) return;
+
+    setReportStatusLoading(true);
+    let reported = hasReportedListing;
+    try {
+      const token = await getToken();
+      if (token) {
+        const response = await fetch(
+          `/api/reports?listingId=${encodeURIComponent(listingId)}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        if (response.ok) {
+          const result = (await response.json()) as { reported: boolean };
+          reported = result.reported;
+          setHasReportedListing(reported);
+        }
+      }
+    } catch {
+      // The report endpoint still prevents duplicate submissions if this check fails.
+    } finally {
+      setReportStatusLoading(false);
+    }
+
+    if (reported) {
+      router.push({
+        pathname: "/report/success",
+        params: { listingId },
+      });
+    } else {
+      router.push({
+        pathname: "/report",
+        params: { listingId },
+      });
+    }
+  };
+
   const handleToggleFavorite = async () => {
     try {
       const nowSaved = await toggleFavorite(id);
@@ -171,11 +245,7 @@ export default function ListingDetailScreen() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background px-6">
         <StatusBar style={isDark ? "light" : "dark"} />
-        <Ionicons
-          name="alert-circle-outline"
-          size={38}
-          color={mutedColor}
-        />
+        <Ionicons name="alert-circle-outline" size={38} color={mutedColor} />
         <Text className="mt-4 text-center text-base font-bold text-foreground">
           This listing is no longer available.
         </Text>
@@ -235,11 +305,7 @@ export default function ListingDetailScreen() {
                 />
               ) : (
                 <View className="flex-1 items-center justify-center">
-                  <Ionicons
-                    name="image-outline"
-                    size={44}
-                    color={mutedColor}
-                  />
+                  <Ionicons name="image-outline" size={44} color={mutedColor} />
                   <Text className="mt-2 text-sm text-muted">
                     No photos available
                   </Text>
@@ -247,7 +313,9 @@ export default function ListingDetailScreen() {
               )}
               {disabled && (
                 <View className="absolute bottom-4 left-4 rounded-full bg-warning px-3 py-1.5">
-                  <Text className="text-xs font-bold text-on-warning">Sold</Text>
+                  <Text className="text-xs font-bold text-on-warning">
+                    Sold
+                  </Text>
                 </View>
               )}
               {listing.imageUrls.length > 1 && (
@@ -292,11 +360,7 @@ export default function ListingDetailScreen() {
                   Location
                 </Text>
                 <View className="flex-row">
-                  <EvilIcons
-                    name="location"
-                    size={21}
-                    color={mutedColor}
-                  />
+                  <EvilIcons name="location" size={21} color={mutedColor} />
                   <Text className="mb-5 text-base text-muted">
                     {location || listing.city}
                   </Text>
@@ -349,18 +413,14 @@ export default function ListingDetailScreen() {
             </View>
 
             <View className="flex-row items-center px-5 pb-6 pt-5">
-              <Text className="text-lg font-bold text-foreground">
-                Contact
-              </Text>
+              <Text className="text-lg font-bold text-foreground">Contact</Text>
               <View className="ml-auto flex-row gap-3">
                 <Pressable
                   disabled={disabled}
                   accessibilityRole="button"
                   accessibilityLabel="Call seller"
                   className={`h-12 w-16 items-center justify-center rounded-full ${
-                    disabled
-                      ? "bg-primary-soft"
-                      : "bg-surface"
+                    disabled ? "bg-primary-soft" : "bg-surface"
                   }`}
                   onPress={() =>
                     void openUrl(
@@ -372,11 +432,7 @@ export default function ListingDetailScreen() {
                   <Ionicons
                     name="call-outline"
                     size={19}
-                    color={
-                      disabled
-                        ? mutedColor
-                        : foregroundColor
-                    }
+                    color={disabled ? mutedColor : foregroundColor}
                   />
                 </Pressable>
                 <Pressable
@@ -396,13 +452,30 @@ export default function ListingDetailScreen() {
                   <Ionicons
                     name="logo-whatsapp"
                     size={20}
-                    color={
-                      disabled ? mutedColor : "white"
-                    }
+                    color={disabled ? mutedColor : "white"}
                   />
                 </Pressable>
               </View>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                hasReportedListing ? "Listing reported" : "Report this listing"
+              }
+              accessibilityState={{ disabled: reportStatusLoading }}
+              disabled={reportStatusLoading}
+              className="mx-5 mb-8 mt-2 min-h-14 flex-row items-center border-t border-border pt-5 active:opacity-70"
+              onPress={() => void handleReportPress(listing.id)}
+            >
+              {reportStatusLoading ? (
+                <ActivityIndicator size="small" color={foregroundColor} />
+              ) : (
+                <IconFlagFilled size={20} color={foregroundColor} />
+              )}
+              <Text className="ml-3 text-base font-medium text-foreground underline">
+                {hasReportedListing ? "Listing reported" : "Report this listing"}
+              </Text>
+            </Pressable>
           </>
         )}
       />

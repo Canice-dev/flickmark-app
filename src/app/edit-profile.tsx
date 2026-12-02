@@ -30,6 +30,7 @@ export default function EditProfileScreen() {
   const [photoUri, setPhotoUri] = useState(user?.imageUrl);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [lastNameError, setLastNameError] = useState("");
   const savedName = getNameParts(user?.firstName, user?.lastName);
   const hasNameChanged =
     firstName.trim() !== savedName.firstName ||
@@ -104,6 +105,10 @@ export default function EditProfileScreen() {
     const last = lastName.trim();
     if (!first) {
       Alert.alert("First name required", "Enter your first name to continue.");
+      return;
+    }
+    if (!last) {
+      setLastNameError("Please enter your last name to continue");
       return;
     }
     if (first.length > 100 || last.length > 100) {
@@ -206,16 +211,31 @@ export default function EditProfileScreen() {
         </Text>
         <TextInput
           value={lastName}
-          onChangeText={setLastName}
+          onChangeText={(value) => {
+            setLastName(value);
+            if (value.trim()) setLastNameError("");
+          }}
+          accessibilityLabel="Last name, required"
+          accessibilityHint={lastNameError || undefined}
           autoCapitalize="words"
           autoComplete="family-name"
-          placeholder="Last name (optional)"
+          placeholder="Last name"
           placeholderTextColor={colorScheme === "dark" ? "#858B89" : "#8A918E"}
           maxLength={100}
           returnKeyType="done"
           onSubmitEditing={() => void handleSave()}
-          className="min-h-14 rounded-2xl bg-surface px-4 text-base text-foreground"
+          className={`min-h-14 rounded-2xl bg-surface px-4 text-base text-foreground ${
+            lastNameError ? "border border-danger" : ""
+          }`}
         />
+        {lastNameError ? (
+          <Text
+            accessibilityRole="alert"
+            className="ml-1 mt-1 text-sm text-danger"
+          >
+            {lastNameError}
+          </Text>
+        ) : null}
 
         <Text className="mb-2 ml-1 mt-5 text-sm font-semibold text-foreground">
           Email address

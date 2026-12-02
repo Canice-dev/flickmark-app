@@ -50,6 +50,7 @@ export type SyncUserInput = {
   email: string | null;
   displayName: string | null;
   profileImageUrl: string | null;
+  initialIsSeller?: boolean;
 };
 
 export type CreateReportInput = {
@@ -65,7 +66,13 @@ export type CreateReportInput = {
 export async function syncUser(input: SyncUserInput) {
   const [createdUser] = await db
     .insert(users)
-    .values(input)
+    .values({
+      clerkUserId: input.clerkUserId,
+      email: input.email,
+      displayName: input.displayName,
+      profileImageUrl: input.profileImageUrl,
+      isSeller: input.initialIsSeller ?? false,
+    })
     .onConflictDoUpdate({
       target: users.clerkUserId,
       set: {

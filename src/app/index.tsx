@@ -9,6 +9,6 @@ export default function IndexRoute() {
   return isSignedIn ? (
     <Redirect href="/(tabs)" />
   ) : (
-    <Redirect href="/(auth)" />
+    <Redirect href="/(onboarding)/welcome" />
   );
 }

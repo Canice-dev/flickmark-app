@@ -1,4 +1,5 @@
 import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
+import { savePendingSellerChoice } from "@/lib/pendingSellerChoice";
 import { useUserStore } from "@/store/userStore";
 import IconSearch from "@tabler/icons-react-native/IconSearch";
 import IconSearchFilled from "@tabler/icons-react-native/IconSearchFilled";
@@ -7,7 +8,7 @@ import IconTagFilled from "@tabler/icons-react-native/IconTagFilled";
 import { useRouter } from "expo-router";
 import { cssInterop } from "nativewind";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 const tablerIconColorInterop = {
   className: { target: "style", nativeStyleToProp: { color: true } },
@@ -45,19 +46,33 @@ export default function SellerChoiceScreen() {
   const [selectedChoice, setSelectedChoice] = useState<SellerChoice | null>(
     null,
   );
+  const [isSavingChoice, setIsSavingChoice] = useState(false);
   const setIsSeller = useUserStore((state) => state.setIsSeller);
 
-  const handleContinue = () => {
-    if (!selectedChoice) return;
-    setIsSeller(selectedChoice === "seller");
-    router.push("/(onboarding)/seller-info");
+  const handleContinue = async () => {
+    if (!selectedChoice || isSavingChoice) return;
+    const isSeller = selectedChoice === "seller";
+    setIsSavingChoice(true);
+
+    try {
+      await savePendingSellerChoice(isSeller);
+      setIsSeller(isSeller);
+      router.push("/(onboarding)/seller-info");
+    } catch {
+      Alert.alert(
+        "Couldn't save your choice",
+        "Please try again before continuing.",
+      );
+    } finally {
+      setIsSavingChoice(false);
+    }
   };
 
   return (
     <OnboardingFrame
       step={2}
       onBack={() => router.back()}
-      continueDisabled={!selectedChoice}
+      continueDisabled={!selectedChoice || isSavingChoice}
       onContinue={handleContinue}
     >
       <View className="flex-1 pb-4 pt-10">

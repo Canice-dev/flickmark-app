@@ -1,5 +1,9 @@
 import { useAuth } from "@clerk/expo";
 import { useEffect } from "react";
+import {
+  clearPendingSellerChoice,
+  getPendingSellerChoice,
+} from "@/lib/pendingSellerChoice";
 import { useUserStore } from "@/store/userStore";
 import { useFavoriteStore } from "@/store/favoriteStore";
 
@@ -33,9 +37,18 @@ export function useUserSync() {
           return;
         }
 
+        const onboardingIsSeller = await getPendingSellerChoice();
+
         const response = await fetch("/api/users/sync", {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body:
+            onboardingIsSeller === null
+              ? undefined
+              : JSON.stringify({ onboardingIsSeller }),
         });
 
         if (!response.ok) {
@@ -43,6 +56,14 @@ export function useUserSync() {
         }
 
         const { isSeller } = (await response.json()) as { isSeller: boolean };
+
+        if (onboardingIsSeller !== null) {
+          try {
+            await clearPendingSellerChoice();
+          } catch {
+            // The server has already saved the user's initial role.
+          }
+        }
 
         if (!cancelled) {
           setIsSeller(isSeller);

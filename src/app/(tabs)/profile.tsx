@@ -241,15 +241,6 @@ export default function ProfileScreen() {
               Sentry.captureException(new Error("First error"));
             }}
           />
-          <Pressable
-            accessibilityRole="button"
-            className="mt-3 min-h-12 items-center justify-center rounded-full bg-primary active:opacity-80"
-            onPress={() => router.push("/(onboarding)/welcome")}
-          >
-            <Text className="font-semibold text-background">
-              Preview onboarding
-            </Text>
-          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>

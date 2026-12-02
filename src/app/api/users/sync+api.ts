@@ -25,11 +25,28 @@ export async function POST(request: Request) {
 
   const { userId } = requestState.toAuth();
   const clerkUser = await clerk.users.getUser(userId);
+  let initialIsSeller: boolean | undefined;
+
+  try {
+    const body: unknown = await request.json();
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "onboardingIsSeller" in body &&
+      typeof body.onboardingIsSeller === "boolean"
+    ) {
+      initialIsSeller = body.onboardingIsSeller;
+    }
+  } catch {
+    // Profile syncs without onboarding data can have an empty request body.
+  }
+
   const user = await syncUser({
     clerkUserId: userId,
     email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
     displayName: getPublicFirstName(clerkUser.firstName, clerkUser.lastName),
     profileImageUrl: clerkUser.imageUrl ?? null,
+    initialIsSeller,
   });
 
   return Response.json({

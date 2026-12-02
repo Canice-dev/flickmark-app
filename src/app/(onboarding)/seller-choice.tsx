@@ -1,0 +1,112 @@
+import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
+import { useUserStore } from "@/store/userStore";
+import IconSearch from "@tabler/icons-react-native/IconSearch";
+import IconSearchFilled from "@tabler/icons-react-native/IconSearchFilled";
+import IconTag from "@tabler/icons-react-native/IconTag";
+import IconTagFilled from "@tabler/icons-react-native/IconTagFilled";
+import { useRouter } from "expo-router";
+import { useUnstableNativeVariable } from "nativewind";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+
+type SellerChoice = "seller" | "buyer";
+
+const choices: {
+  id: SellerChoice;
+  title: string;
+  Icon: typeof IconTag;
+  FilledIcon: typeof IconTagFilled;
+}[] = [
+  {
+    id: "seller",
+    title: "Yes, I want to sell",
+    Icon: IconTag,
+    FilledIcon: IconTagFilled,
+  },
+  {
+    id: "buyer",
+    title: "No, just browsing",
+    Icon: IconSearch,
+    FilledIcon: IconSearchFilled,
+  },
+];
+
+export default function SellerChoiceScreen() {
+  const router = useRouter();
+  const [selectedChoice, setSelectedChoice] = useState<SellerChoice | null>(
+    null,
+  );
+  const setIsSeller = useUserStore((state) => state.setIsSeller);
+  const foregroundChannels = useUnstableNativeVariable("--color-foreground");
+  const iconColor =
+    typeof foregroundChannels === "string"
+      ? "rgb(" + foregroundChannels + ")"
+      : undefined;
+
+  const handleContinue = () => {
+    if (!selectedChoice) return;
+    setIsSeller(selectedChoice === "seller");
+    router.push("/(onboarding)/seller-info");
+  };
+
+  return (
+    <OnboardingFrame
+      step={2}
+      onBack={() => router.back()}
+      continueDisabled={!selectedChoice}
+      onContinue={handleContinue}
+    >
+      <View className="flex-1 pb-4 pt-10">
+        <View>
+          <Text className="text-[31px] font-bold leading-[37px] tracking-[-0.8px] text-foreground">
+            Would you like to sell on Flick Mart?
+          </Text>
+          <Text className="mt-3 text-[16px] leading-6 text-muted">
+            You can browse now and start selling whenever you’re ready.
+          </Text>
+        </View>
+
+        <View className="mt-8 gap-3">
+          {choices.map(({ id, title, Icon, FilledIcon }) => {
+            const selected = selectedChoice === id;
+            const ChoiceIcon = selected ? FilledIcon : Icon;
+
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                onPress={() => setSelectedChoice(id)}
+                className={[
+                  "min-h-[80px] flex-row items-center gap-4 rounded-3xl border-2 bg-surface px-4 py-4",
+                  selected ? "border-foreground" : "border-border",
+                ].join(" ")}
+              >
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
+                  <ChoiceIcon size={23} color={iconColor} strokeWidth={1.8} />
+                </View>
+
+                <View className="min-w-0 flex-1">
+                  <Text className="text-[17px] font-semibold text-foreground">
+                    {title}
+                  </Text>
+                </View>
+
+                <View
+                  className={[
+                    "h-6 w-6 items-center justify-center rounded-full border-2",
+                    selected ? "border-foreground" : "border-muted",
+                  ].join(" ")}
+                >
+                  {selected ? (
+                    <View className="h-2.5 w-2.5 rounded-full bg-foreground" />
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </OnboardingFrame>
+  );
+}

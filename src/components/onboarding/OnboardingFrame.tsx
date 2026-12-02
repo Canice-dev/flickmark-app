@@ -1,8 +1,12 @@
 import IconArrowLeft from "@tabler/icons-react-native/IconArrowLeft";
-import { useUnstableNativeVariable } from "nativewind";
+import { cssInterop } from "nativewind";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+cssInterop(IconArrowLeft, {
+  className: { target: "style", nativeStyleToProp: { color: true } },
+});
 
 type OnboardingFrameProps = {
   children: ReactNode;
@@ -21,12 +25,6 @@ export function OnboardingFrame({
   continueDisabled = false,
   continueLabel = "Continue",
 }: OnboardingFrameProps) {
-  const foregroundChannels = useUnstableNativeVariable("--color-foreground");
-  const backIconColor =
-    typeof foregroundChannels === "string"
-      ? "rgb(" + foregroundChannels + ")"
-      : undefined;
-
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-background">
       <View className="flex-1 px-6">
@@ -40,7 +38,7 @@ export function OnboardingFrame({
             >
               <IconArrowLeft
                 size={24}
-                color={backIconColor}
+                className="text-foreground"
                 strokeWidth={1.8}
               />
             </Pressable>

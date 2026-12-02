@@ -5,9 +5,18 @@ import IconSearchFilled from "@tabler/icons-react-native/IconSearchFilled";
 import IconTag from "@tabler/icons-react-native/IconTag";
 import IconTagFilled from "@tabler/icons-react-native/IconTagFilled";
 import { useRouter } from "expo-router";
-import { useUnstableNativeVariable } from "nativewind";
+import { cssInterop } from "nativewind";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+
+const tablerIconColorInterop = {
+  className: { target: "style", nativeStyleToProp: { color: true } },
+} as const;
+
+cssInterop(IconSearch, tablerIconColorInterop);
+cssInterop(IconSearchFilled, tablerIconColorInterop);
+cssInterop(IconTag, tablerIconColorInterop);
+cssInterop(IconTagFilled, tablerIconColorInterop);
 
 type SellerChoice = "seller" | "buyer";
 
@@ -37,11 +46,6 @@ export default function SellerChoiceScreen() {
     null,
   );
   const setIsSeller = useUserStore((state) => state.setIsSeller);
-  const foregroundChannels = useUnstableNativeVariable("--color-foreground");
-  const iconColor =
-    typeof foregroundChannels === "string"
-      ? "rgb(" + foregroundChannels + ")"
-      : undefined;
 
   const handleContinue = () => {
     if (!selectedChoice) return;
@@ -79,11 +83,17 @@ export default function SellerChoiceScreen() {
                 onPress={() => setSelectedChoice(id)}
                 className={[
                   "min-h-[80px] flex-row items-center gap-4 rounded-3xl border-2 bg-surface px-4 py-4",
-                  selected ? "border-foreground" : "border-border",
+                  selected
+                    ? "border-foreground"
+                    : "border-border dark:border-muted/40",
                 ].join(" ")}
               >
                 <View className="h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
-                  <ChoiceIcon size={23} color={iconColor} strokeWidth={1.8} />
+                  <ChoiceIcon
+                    size={23}
+                    className="text-foreground"
+                    strokeWidth={1.8}
+                  />
                 </View>
 
                 <View className="min-w-0 flex-1">

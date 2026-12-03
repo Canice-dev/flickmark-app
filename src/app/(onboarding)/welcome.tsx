@@ -10,7 +10,7 @@ export default function WelcomeScreen() {
   const { height, width } = useWindowDimensions();
   const isDark = colorScheme === "dark";
   const imageHeight = Math.min(height * 0.44, 400);
-  const imageWidth = Math.min(imageHeight * (1024 / 1365), width - 80);
+  const imageWidth = Math.min(imageHeight * (1920 / 1440), width + 48);
 
   return (
     <OnboardingFrame

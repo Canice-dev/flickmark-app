@@ -78,7 +78,7 @@ export default function SellerChoiceScreen() {
       <View className="flex-1 pb-4 pt-10">
         <View>
           <Text className="text-[31px] font-bold leading-[37px] tracking-[-0.8px] text-foreground">
-            Would you like to sell on Flick Mart?
+            Would you like to sell on Shopdeck?
           </Text>
           <Text className="mt-3 text-[16px] leading-6 text-muted">
             You can browse now and start selling whenever you’re ready.

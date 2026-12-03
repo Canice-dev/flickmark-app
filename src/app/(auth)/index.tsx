@@ -9,6 +9,7 @@ import { useColorScheme } from "nativewind";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   Text,
   useWindowDimensions,
@@ -46,15 +47,18 @@ export default function AuthIndexScreen() {
                 ? require("../../../assets/images/phone-mockup-dark.png")
                 : require("../../../assets/images/phone-mockup-light.png")
             }
-            className="w-full"
+            className="w-[130%]"
             style={{ height: Math.min(height * 0.59, 560) }}
-            resizeMode="cover"
-            accessibilityLabel={`FlickMart marketplace preview in ${isDark ? "dark" : "light"} mode`}
+            resizeMode="contain"
+            accessibilityLabel={`Shopdeck marketplace preview in ${isDark ? "dark" : "light"} mode`}
           />
         </View>
 
         <View className="px-6 pb-3 pt-1">
-          <View className="mb-7 items-center">
+          <View
+            className="mb-7 items-center"
+            style={{ transform: [{ translateY: -30 }] }}
+          >
             <Text
               className={`text-center text-[32px] font-semibold leading-[38px] tracking-[-1.1px] ${
                 isDark ? "text-white" : "text-[#101114]"
@@ -73,40 +77,42 @@ export default function AuthIndexScreen() {
           </View>
 
           <View className="gap-3.5">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Continue with Apple"
-              className={`min-h-[53px] flex-row items-center justify-center gap-3 rounded-full ${
-                isDark ? "bg-white" : "bg-[#121212]"
-              }`}
-              disabled={isLoading}
-              onPress={() => handleSocialAuth("oauth_apple")}
-            >
-              {isAppleLoading ? (
-                <ActivityIndicator color={isDark ? "#101114" : "white"} />
-              ) : (
-                <>
-                  <Ionicons
-                    name="logo-apple"
-                    size={21}
-                    color={isDark ? "#101114" : "#ffffff"}
-                  />
-                  <Text
-                    className={`text-base font-semibold ${isDark ? "text-[#121212]" : "text-white"}`}
-                  >
-                    Continue with Apple
-                  </Text>
-                </>
-              )}
-            </Pressable>
+            {Platform.OS === "ios" && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Apple"
+                className={`min-h-[53px] flex-row items-center justify-center gap-3 rounded-full ${
+                  isDark ? "bg-white" : "bg-[#121212]"
+                }`}
+                disabled={isLoading}
+                onPress={() => handleSocialAuth("oauth_apple")}
+              >
+                {isAppleLoading ? (
+                  <ActivityIndicator color={isDark ? "#101114" : "white"} />
+                ) : (
+                  <>
+                    <Ionicons
+                      name="logo-apple"
+                      size={21}
+                      color={isDark ? "#101114" : "#ffffff"}
+                    />
+                    <Text
+                      className={`text-base font-semibold ${isDark ? "text-[#121212]" : "text-white"}`}
+                    >
+                      Continue with Apple
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            )}
 
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Continue with Google"
               className={`min-h-[53px] flex-row items-center justify-center gap-3 rounded-full border ${
                 isDark
-                  ? "border-[#ffffff26] bg-transparent"
-                  : "border-[#d9dbe2] bg-transparent"
+                  ? "border-[#ffffff26] bg-[#111111]"
+                  : "border-[#d9dbe2] bg-[#f7f8fb]"
               }`}
               disabled={isLoading}
               onPress={() => handleSocialAuth("oauth_google")}

@@ -17,7 +17,7 @@ export default function SellerInfoScreen() {
   const { height, width } = useWindowDimensions();
   const isDark = colorScheme === "dark";
   const imageHeight = Math.min(height * 0.44, 400);
-  const imageWidth = Math.min(imageHeight * (1024 / 1365), width - 80);
+  const imageWidth = Math.min(imageHeight * (1920 / 1440), width + 48);
 
   return (
     <OnboardingFrame
@@ -29,7 +29,7 @@ export default function SellerInfoScreen() {
       {isSeller ? (
         <View className="flex-1 items-center pb-3 pt-8">
           <Text className="max-w-[340px] text-center text-[31px] font-bold leading-[37px] tracking-[-0.8px] text-foreground">
-            We want you to{"\n"} use Flick Mart for free
+            We want you to{"\n"} use Shopdeck for free
           </Text>
 
           <View className="w-full flex-1 items-center justify-center">
@@ -41,11 +41,11 @@ export default function SellerInfoScreen() {
               }
               contentFit="contain"
               style={{ width: imageWidth, height: imageHeight }}
-              accessibilityLabel="Preview of a Flick Mart nutrition listing"
+              accessibilityLabel="Preview of a Shopdeck marketplace listing"
             />
           </View>
 
-          <View className="flex-row items-center gap-2 pt-2">
+          <View className="flex-row items-center gap-2">
             <IconCheck
               size={28}
               className="text-foreground"

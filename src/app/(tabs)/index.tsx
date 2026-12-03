@@ -302,12 +302,16 @@ export default function HomeScreen() {
           <View className="flex-1">
             <View className="flex-row items-center">
               <Image
-                source={require("../../../assets/images/logo-mark.png")}
+                source={
+                  isDark
+                    ? require("../../../assets/images/logo-mark-light.png")
+                    : require("../../../assets/images/logo-mark-dark.png")
+                }
                 contentFit="contain"
                 style={{ height: 35, width: 35 }}
               />
               <Text className="text-[20px] font-bold tracking-tight text-primary">
-                FlickMart
+                Shopdeck
               </Text>
             </View>
           </View>

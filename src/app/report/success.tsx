@@ -39,7 +39,7 @@ export default function ReportSuccessScreen() {
           </Text>
           <Text className="mt-5 text-[18px] leading-7 text-muted">
             Thanks for taking the time to let us know what’s going on. Reports
-            like yours help keep the FlickMart community safe and secure.
+            like yours help keep the Shopdeck community safe and secure.
           </Text>
         </ScrollView>
 

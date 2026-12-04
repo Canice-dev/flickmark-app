@@ -79,6 +79,9 @@ export async function syncUser(input: SyncUserInput) {
         email: input.email,
         displayName: input.displayName,
         profileImageUrl: input.profileImageUrl,
+        ...(input.initialIsSeller === undefined
+          ? {}
+          : { isSeller: input.initialIsSeller }),
         updatedAt: new Date(),
       },
     })

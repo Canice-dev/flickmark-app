@@ -14,7 +14,7 @@ const useSocialAuth = () => {
     setLoadingStrategy(strategy);
 
     try {
-      const { createdSessionId, setActive } = await startSSOFlow({
+      const { createdSessionId, setActive, signUp } = await startSSOFlow({
         strategy,
         // Use three slashes so `oauth-callback` is interpreted as a path, not
         // as the host portion of a custom-scheme URL by Expo Router.
@@ -30,6 +30,8 @@ const useSocialAuth = () => {
         return;
       }
 
+      const isNewUser = Boolean(signUp?.createdUserId);
+
       await setActive({
         session: createdSessionId,
         navigate: ({ session }) => {
@@ -38,7 +40,9 @@ const useSocialAuth = () => {
             return;
           }
 
-          router.replace("/(tabs)");
+          router.replace(
+            isNewUser ? "/(onboarding)/seller-choice" : "/(tabs)",
+          );
         },
       });
     } catch (error) {

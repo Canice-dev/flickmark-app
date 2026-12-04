@@ -1,5 +1,6 @@
 import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
-import IconCheckFilled from "@tabler/icons-react-native/IconCheckFilled";
+import IconFlag from "@tabler/icons-react-native/IconFlag";
+import IconFlagFilled from "@tabler/icons-react-native/IconFlagFilled";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
@@ -57,30 +58,40 @@ export default function ReportReasonScreen() {
             This won’t be shared with the seller.
           </Text>
 
-          {reasons.map((reason, index) => {
+          {reasons.map((reason) => {
             const selected = selectedReason === reason;
+            const ReasonIcon = selected ? IconFlagFilled : IconFlag;
             return (
               <Pressable
                 key={reason}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
+                accessibilityState={{ selected }}
                 onPress={() => setSelectedReason(reason)}
-                className={`min-h-20 flex-row items-center justify-between py-4 ${
-                  index < reasons.length - 1 ? "border-b border-border" : ""
-                }`}
+                className={[
+                  "mb-3 min-h-[80px] flex-row items-center gap-4 rounded-3xl border-2 bg-surface px-4 py-4",
+                  selected
+                    ? "border-foreground"
+                    : "border-border dark:border-muted/40",
+                ].join(" ")}
               >
-                <Text className="mr-4 flex-1 text-[18px] leading-7 text-foreground">
-                  {reason}
-                </Text>
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
+                  <ReasonIcon size={23} color={foreground} strokeWidth={1.8} />
+                </View>
+
+                <View className="min-w-0 flex-1">
+                  <Text className="text-[17px] font-semibold text-foreground">
+                    {reason}
+                  </Text>
+                </View>
+
                 <View
-                  className={`h-8 w-8 items-center justify-center rounded-full border-2 ${
-                    selected
-                      ? "border-foreground bg-foreground"
-                      : "border-border"
-                  }`}
+                  className={[
+                    "h-6 w-6 items-center justify-center rounded-full border-2",
+                    selected ? "border-foreground" : "border-muted",
+                  ].join(" ")}
                 >
                   {selected ? (
-                    <IconCheckFilled size={18} color={colorScheme === "dark" ? "#111111" : "#FFFFFF"} />
+                    <View className="h-2.5 w-2.5 rounded-full bg-foreground" />
                   ) : null}
                 </View>
               </Pressable>

@@ -1,5 +1,6 @@
 import IconArrowLeft from "@tabler/icons-react-native/IconArrowLeft";
-import { cssInterop } from "nativewind";
+import { StatusBar } from "expo-status-bar";
+import { cssInterop, useColorScheme } from "nativewind";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +12,7 @@ cssInterop(IconArrowLeft, {
 type OnboardingFrameProps = {
   children: ReactNode;
   step: 1 | 2 | 3;
+  footerContent?: ReactNode;
   onBack?: () => void;
   onContinue: () => void;
   continueDisabled?: boolean;
@@ -20,13 +22,17 @@ type OnboardingFrameProps = {
 export function OnboardingFrame({
   children,
   step,
+  footerContent,
   onBack,
   onContinue,
   continueDisabled = false,
   continueLabel = "Continue",
 }: OnboardingFrameProps) {
+  const { colorScheme } = useColorScheme();
+
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-background">
+      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <View className="flex-1 px-6">
         <View className="mb-4 mt-5 w-full flex-row items-center gap-3">
           {onBack ? (
@@ -64,6 +70,7 @@ export function OnboardingFrame({
         <View className="flex-1">{children}</View>
 
         <View className="pb-2 pt-4">
+          {footerContent ? <View className="pb-4">{footerContent}</View> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: continueDisabled }}

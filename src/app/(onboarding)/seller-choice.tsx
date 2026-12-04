@@ -1,6 +1,10 @@
 import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
-import { savePendingSellerChoice } from "@/lib/pendingSellerChoice";
+import {
+  clearPendingSellerChoice,
+  savePendingSellerChoice,
+} from "@/lib/pendingSellerChoice";
 import { useUserStore } from "@/store/userStore";
+import { useAuth } from "@clerk/expo";
 import IconSearch from "@tabler/icons-react-native/IconSearch";
 import IconSearchFilled from "@tabler/icons-react-native/IconSearchFilled";
 import IconTag from "@tabler/icons-react-native/IconTag";
@@ -43,6 +47,7 @@ const choices: {
 
 export default function SellerChoiceScreen() {
   const router = useRouter();
+  const { getToken, isSignedIn } = useAuth();
   const [selectedChoice, setSelectedChoice] = useState<SellerChoice | null>(
     null,
   );
@@ -56,6 +61,24 @@ export default function SellerChoiceScreen() {
 
     try {
       await savePendingSellerChoice(isSeller);
+
+      if (isSignedIn) {
+        const token = await getToken();
+        if (!token) throw new Error("Unable to authenticate user profile sync");
+
+        const response = await fetch("/api/users/sync", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ onboardingIsSeller: isSeller }),
+        });
+
+        if (!response.ok) throw new Error("Unable to save seller choice");
+        await clearPendingSellerChoice();
+      }
+
       setIsSeller(isSeller);
       router.push("/(onboarding)/seller-info");
     } catch {

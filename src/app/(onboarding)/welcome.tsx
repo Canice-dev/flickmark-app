@@ -2,7 +2,7 @@ import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -16,6 +16,19 @@ export default function WelcomeScreen() {
     <OnboardingFrame
       step={1}
       onContinue={() => router.push("/(onboarding)/seller-choice")}
+      footerContent={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Already have an account? Sign in"
+          className="items-center"
+          onPress={() => router.push("/(auth)")}
+        >
+          <Text className="text-sm text-muted">
+            Already have an account?{" "}
+            <Text className="font-semibold text-foreground">Sign in</Text>
+          </Text>
+        </Pressable>
+      }
     >
       <View className="flex-1 items-center pb-2 pt-10">
         <View className="items-center">

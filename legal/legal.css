@@ -12,19 +12,6 @@
   --page-width: 1180px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: #121412;
-    --surface: #1d211e;
-    --foreground: #f2f4f1;
-    --muted: #a0a7a2;
-    --border: #303631;
-    --surface-soft: #202521;
-    --shadow: 0 24px 70px rgb(0 0 0 / 24%);
-  }
-}
-
 * {
   box-sizing: border-box;
 }

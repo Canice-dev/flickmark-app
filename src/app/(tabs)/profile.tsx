@@ -5,15 +5,25 @@ import * as Sentry from "@sentry/react-native";
 import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
 import IconCirclePlus from "@tabler/icons-react-native/IconCirclePlus";
 import IconCreditCard from "@tabler/icons-react-native/IconCreditCard";
+import IconFileText from "@tabler/icons-react-native/IconFileText";
 import IconHelp from "@tabler/icons-react-native/IconHelp";
 import IconLogout from "@tabler/icons-react-native/IconLogout";
+import IconShieldLock from "@tabler/icons-react-native/IconShieldLock";
 import IconSettings2 from "@tabler/icons-react-native/IconSettings2";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useState } from "react";
-import { Alert, Button, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Alert,
+  Button,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getFullName } from "@/utils/displayName";
 
@@ -23,6 +33,10 @@ type MenuItemProps = {
   onPress: () => void;
   destructive?: boolean;
 };
+
+const LEGAL_URL = "https://shopdeck-app.pages.dev";
+const PRIVACY_URL = `${LEGAL_URL}/privacy`;
+const TERMS_URL = `${LEGAL_URL}/terms`;
 
 function toHexColor(channels: unknown, fallback: string) {
   if (typeof channels !== "string") return fallback;
@@ -140,6 +154,14 @@ export default function ProfileScreen() {
     Alert.alert(feature, "This section is coming soon.");
   };
 
+  const openLegalPage = async (url: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert("Unable to open page", "Please try again in a moment.");
+    }
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
@@ -214,6 +236,22 @@ export default function ProfileScreen() {
             />
           )}
         </MenuGroup>
+
+        <View className="mt-5">
+          <Text className="mb-2 text-base font-semibold text-muted">Legal</Text>
+          <MenuGroup>
+            <MenuItem
+              icon={IconFileText}
+              label="Terms of Service"
+              onPress={() => void openLegalPage(TERMS_URL)}
+            />
+            <MenuItem
+              icon={IconShieldLock}
+              label="Privacy Policy"
+              onPress={() => void openLegalPage(PRIVACY_URL)}
+            />
+          </MenuGroup>
+        </View>
 
         <View className="mt-5">
           <Text className="mb-2 text-base font-semibold text-muted">

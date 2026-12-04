@@ -1,14 +1,15 @@
+import { useAuth } from "@clerk/expo";
 import IconBell from "@tabler/icons-react-native/IconBell";
 import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
 import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
 import IconHelp from "@tabler/icons-react-native/IconHelp";
 import IconPalette from "@tabler/icons-react-native/IconPalette";
-import IconShieldLock from "@tabler/icons-react-native/IconShieldLock";
 import IconTrash from "@tabler/icons-react-native/IconTrash";
 import IconUser from "@tabler/icons-react-native/IconUser";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -17,8 +18,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { useAuth } from "@clerk/expo";
-import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type SettingsIcon = typeof IconUser;
@@ -139,13 +138,15 @@ export default function SettingsScreen() {
     setIsDeleting(true);
     try {
       const token = await getToken();
-      if (!token) throw new Error("Your session has expired. Please sign in again.");
+      if (!token)
+        throw new Error("Your session has expired. Please sign in again.");
 
       const response = await fetch("/api/users/delete", {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!response.ok) throw new Error("We couldn't delete your account. Please try again.");
+      if (!response.ok)
+        throw new Error("We couldn't delete your account. Please try again.");
 
       await signOut();
       router.replace("/(auth)");
@@ -217,12 +218,7 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title="Privacy & Security">
-          <SettingsItem
-            icon={IconShieldLock}
-            label="Privacy"
-            onPress={() => showComingSoon("Privacy")}
-          />
+        <SettingsSection title="Security">
           <SettingsItem
             icon={IconHelp}
             label="Contact support"
@@ -238,7 +234,9 @@ export default function SettingsScreen() {
             disabled={isDeleting}
             trailing={
               isDeleting ? (
-                <ActivityIndicator color={colorScheme === "dark" ? "#FF7070" : "#DC4848"} />
+                <ActivityIndicator
+                  color={colorScheme === "dark" ? "#FF7070" : "#DC4848"}
+                />
               ) : undefined
             }
             onPress={confirmDeleteAccount}

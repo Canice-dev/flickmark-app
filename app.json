@@ -36,22 +36,26 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow FlickMart to access photos for your listing.",
+          "photosPermission": "Allow Shopdeck to access photos for your listing.",
           "microphonePermission": false
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow FlickMart to access your location to tag property coordinates."
+          "locationWhenInUsePermission": "Allow Shopdeck to access your location to tag property coordinates."
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/logo-mark-dark.png",
+          "imageWidth": 150,
+          "dark": {
+            "backgroundColor": "#121212",
+            "image": "./assets/images/logo-mark-light.png"
+          }
         }
       ],
       "@clerk/expo",

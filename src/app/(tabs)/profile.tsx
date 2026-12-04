@@ -13,12 +13,12 @@ import IconSettings2 from "@tabler/icons-react-native/IconSettings2";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as WebBrowser from "expo-web-browser";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useState } from "react";
 import {
   Alert,
   Button,
-  Linking,
   Pressable,
   ScrollView,
   Text,
@@ -156,7 +156,7 @@ export default function ProfileScreen() {
 
   const openLegalPage = async (url: string) => {
     try {
-      await Linking.openURL(url);
+      await WebBrowser.openBrowserAsync(url);
     } catch {
       Alert.alert("Unable to open page", "Please try again in a moment.");
     }

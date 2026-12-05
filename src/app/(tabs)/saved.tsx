@@ -3,6 +3,7 @@ import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Animated, FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -147,6 +148,8 @@ export default function SavedScreen() {
   const { refreshFavorites, toggleFavorite } = useFavorites();
   const [listings, setListings] = useState<FavoriteListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
 
   const loadFavorites = useCallback(async () => {
     setIsLoading(true);
@@ -219,7 +222,11 @@ export default function SavedScreen() {
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center px-8 py-16">
               <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-soft">
-                <Ionicons name="heart-outline" size={30} color="#84908B" />
+                <Ionicons
+                  name="heart-outline"
+                  size={30}
+                  color={isDark ? "#E8EAEB" : "#1A1A1A"}
+                />
               </View>
               <Text className="mt-4 text-lg font-bold text-foreground">
                 Nothing saved yet

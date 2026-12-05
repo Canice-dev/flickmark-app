@@ -235,6 +235,13 @@ export default function ProfileScreen() {
               onPress={() => router.push("/(tabs)/create")}
             />
           )}
+          {!isSeller && (
+            <MenuItem
+              icon={IconCirclePlus}
+              label="Become a seller"
+              onPress={() => router.push("/become-seller")}
+            />
+          )}
         </MenuGroup>
 
         <View className="mt-5">

@@ -1,5 +1,5 @@
-import { useUserStore } from "@/store/userStore";
 import { useTabBarScroll } from "@/hooks/useTabBarScroll";
+import { useUserStore } from "@/store/userStore";
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { File } from "expo-file-system";
@@ -103,7 +103,7 @@ export default function CreateScreen() {
             <Ionicons
               name="storefront-outline"
               size={30}
-              color={isDark ? "#8BC5B3" : "#52736A"}
+              color={isDark ? "#E8EAEB" : "#1A1A1A"}
             />
           </View>
           <Text className="mt-5 text-center text-xl font-bold text-foreground">
@@ -112,6 +112,15 @@ export default function CreateScreen() {
           <Text className="mt-2 text-center text-base leading-6 text-muted">
             Switch to a seller account to access the create-listing function.
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/become-seller")}
+            className="mt-4 rounded-full bg-primary px-6 py-3 active:opacity-80"
+          >
+            <Text className="text-center text-base font-semibold text-background">
+              Become a seller
+            </Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );

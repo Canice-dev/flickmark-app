@@ -1,4 +1,5 @@
 import { useAuth, useUser } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
 import IconCamera from "@tabler/icons-react-native/IconCamera";
 import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
 import { Image } from "expo-image";
@@ -95,6 +96,12 @@ export default function EditProfileScreen() {
       }
     } catch (error) {
       console.error("Error updating profile photo:", error);
+      Sentry.captureException(error, {
+        tags: {
+          feature: "profile",
+          action: "update_photo",
+        },
+      });
       Alert.alert("Couldn't update photo", "Please try again.");
     }
   };
@@ -124,6 +131,12 @@ export default function EditProfileScreen() {
       router.back();
     } catch (error) {
       console.error("Error updating profile:", error);
+      Sentry.captureException(error, {
+        tags: {
+          feature: "profile",
+          action: "save_profile",
+        },
+      });
       Alert.alert(
         "Couldn't save profile",
         "Please check your details and try again.",

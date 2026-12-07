@@ -1,6 +1,7 @@
 import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useUserStore } from "@/store/userStore";
 import { useAuth } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -273,6 +274,12 @@ export default function CreateScreen() {
         { text: "Go to home", onPress: () => router.replace("/") },
       ]);
     } catch (error) {
+      Sentry.captureException(error, {
+        tags: {
+          feature: "listing",
+          action: "create",
+        },
+      });
       Alert.alert(
         "Unable to post listing",
         error instanceof Error ? error.message : "Please try again.",

@@ -1,4 +1,5 @@
 import { useSSO } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
 import * as AuthSession from "expo-auth-session";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -47,6 +48,12 @@ const useSocialAuth = () => {
       });
     } catch (error) {
       console.error("Social authentication failed:", error);
+      Sentry.captureException(error, {
+        tags: {
+          auth_flow: "social",
+          auth_provider: strategy,
+        },
+      });
       const message =
         error instanceof Error
           ? error.message

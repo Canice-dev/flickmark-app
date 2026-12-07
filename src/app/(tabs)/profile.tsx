@@ -1,31 +1,23 @@
 import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useUserStore } from "@/store/userStore";
+import { getFullName } from "@/utils/displayName";
 import { useAuth, useUser } from "@clerk/expo";
-import * as Sentry from "@sentry/react-native";
 import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
 import IconCirclePlus from "@tabler/icons-react-native/IconCirclePlus";
 import IconCreditCard from "@tabler/icons-react-native/IconCreditCard";
 import IconFileText from "@tabler/icons-react-native/IconFileText";
 import IconHelp from "@tabler/icons-react-native/IconHelp";
 import IconLogout from "@tabler/icons-react-native/IconLogout";
-import IconShieldLock from "@tabler/icons-react-native/IconShieldLock";
 import IconSettings2 from "@tabler/icons-react-native/IconSettings2";
+import IconShieldLock from "@tabler/icons-react-native/IconShieldLock";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
 import { useState } from "react";
-import {
-  Alert,
-  Button,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getFullName } from "@/utils/displayName";
 
 type MenuItemProps = {
   icon: typeof IconSettings2;
@@ -277,15 +269,6 @@ export default function ProfileScreen() {
               onPress={handleSignOut}
             />
           </MenuGroup>
-        </View>
-
-        <View className="mt-6 px-1">
-          <Button
-            title="Try!"
-            onPress={() => {
-              Sentry.captureException(new Error("First error"));
-            }}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>

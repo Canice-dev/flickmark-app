@@ -188,7 +188,7 @@ export default function SettingsScreen() {
           onPress={() => router.back()}
         >
           <IconChevronLeft
-            size={22}
+            size={24}
             color={foregroundColor}
             strokeWidth={1.8}
           />

@@ -67,7 +67,10 @@
           "project": "flickmart",
           "organization": "canice-dev-teams"
         }
-      ]
+      ],
+      "@sentry/react-native",
+      "expo-image",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

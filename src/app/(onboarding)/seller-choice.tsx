@@ -5,6 +5,7 @@ import {
 } from "@/lib/pendingSellerChoice";
 import { useUserStore } from "@/store/userStore";
 import { useAuth } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
 import IconSearch from "@tabler/icons-react-native/IconSearch";
 import IconSearchFilled from "@tabler/icons-react-native/IconSearchFilled";
 import IconTag from "@tabler/icons-react-native/IconTag";
@@ -81,7 +82,13 @@ export default function SellerChoiceScreen() {
 
       setIsSeller(isSeller);
       router.push("/(onboarding)/seller-info");
-    } catch {
+    } catch (error) {
+      Sentry.captureException(error, {
+        tags: {
+          feature: "onboarding",
+          action: "save_seller_choice",
+        },
+      });
       Alert.alert(
         "Couldn't save your choice",
         "Please try again before continuing.",

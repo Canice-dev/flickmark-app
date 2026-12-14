@@ -158,7 +158,7 @@ export async function createListing(
 async function updateOwnedListingStatus(
   clerkUserId: string,
   listingId: string,
-  status: "sold" | "deleted",
+  status: "active" | "sold",
 ) {
   const [owner] = await db
     .select({ id: users.id })
@@ -177,6 +177,28 @@ async function updateOwnedListingStatus(
     .returning();
 
   return listing ?? null;
+}
+
+/** Returns an owner's listing image URLs for cleanup before permanent deletion. */
+export async function getOwnedListingImageUrls(
+  clerkUserId: string,
+  listingId: string,
+) {
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!owner) return null;
+
+  const [listing] = await db
+    .select({ imageUrls: listings.imageUrls })
+    .from(listings)
+    .where(and(eq(listings.id, listingId), eq(listings.ownerId, owner.id)))
+    .limit(1);
+
+  return listing?.imageUrls ?? null;
 }
 
 /** Checks whether an authenticated user owns a listing. */
@@ -206,9 +228,29 @@ export function markListingAsSold(clerkUserId: string, listingId: string) {
   return updateOwnedListingStatus(clerkUserId, listingId, "sold");
 }
 
-/** Hides an authenticated user's listing from public discovery. */
-export function deleteListing(clerkUserId: string, listingId: string) {
-  return updateOwnedListingStatus(clerkUserId, listingId, "deleted");
+/** Restores an authenticated user's sold listing to active status. */
+export function unmarkListingAsSold(clerkUserId: string, listingId: string) {
+  return updateOwnedListingStatus(clerkUserId, listingId, "active");
+}
+
+/** Permanently deletes an authenticated user's listing and cascade-linked data. */
+export async function deleteListing(clerkUserId: string, listingId: string) {
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!owner) {
+    throw new Error("User profile was not found");
+  }
+
+  const [listing] = await db
+    .delete(listings)
+    .where(and(eq(listings.id, listingId), eq(listings.ownerId, owner.id)))
+    .returning({ id: listings.id });
+
+  return listing ?? null;
 }
 
 /** Returns visible listings for public discovery, newest first. */

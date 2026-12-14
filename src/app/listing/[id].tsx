@@ -291,7 +291,7 @@ export default function ListingDetailScreen() {
     }
   };
 
-  const updateOwnedListing = async (status: "sold" | "deleted") => {
+  const updateOwnedListing = async (status: "active" | "sold" | "deleted") => {
     try {
       const token = await getToken();
       if (!token) throw new Error("Please sign in and try again.");
@@ -317,9 +317,14 @@ export default function ListingDetailScreen() {
         router.back();
       } else {
         setListing((current) =>
-          current ? { ...current, status: "sold" } : current,
+          current ? { ...current, status } : current,
         );
-        Alert.alert("Marked as sold", "This listing is now marked as sold.");
+        Alert.alert(
+          status === "sold" ? "Marked as sold" : "Listing available",
+          status === "sold"
+            ? "This listing is now marked as sold."
+            : "This listing is active again.",
+        );
       }
     } catch (error) {
       Alert.alert(
@@ -329,18 +334,31 @@ export default function ListingDetailScreen() {
     }
   };
 
-  const confirmOwnedListingAction = (status: "sold" | "deleted") => {
+  const confirmOwnedListingAction = (
+    status: "active" | "sold" | "deleted",
+  ) => {
     setActionMenuVisible(false);
     const isDelete = status === "deleted";
+    const isUnmark = status === "active";
     Alert.alert(
-      isDelete ? "Delete listing?" : "Mark listing as sold?",
+      isDelete
+        ? "Delete listing?"
+        : isUnmark
+          ? "Unmark listing as sold?"
+          : "Mark listing as sold?",
       isDelete
         ? "This listing will be removed from discovery."
-        : "Buyers will see that this item has been sold.",
+        : isUnmark
+          ? "Buyers will be able to see this listing again."
+          : "Buyers will see that this item has been sold.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: isDelete ? "Delete" : "Mark as sold",
+          text: isDelete
+            ? "Delete"
+            : isUnmark
+              ? "Unmark as sold"
+              : "Mark as sold",
           style: isDelete ? "destructive" : "default",
           onPress: () => void updateOwnedListing(status),
         },
@@ -699,20 +717,29 @@ export default function ListingDetailScreen() {
                 Share this listing
               </Text>
             </Pressable>
-            {isListingOwner && listing.status === "active" && (
-              <Pressable
-                className="h-14 flex-row items-center gap-4 px-5 active:opacity-60"
-                onPress={() => confirmOwnedListingAction("sold")}
-                accessibilityRole="button"
-              >
-                <IconCircleCheck
-                  size={21}
-                  color={foregroundColor}
-                  strokeWidth={2}
-                />
-                <Text className="text-base text-foreground">Mark as sold</Text>
-              </Pressable>
-            )}
+            {isListingOwner &&
+              (listing.status === "active" || listing.status === "sold") && (
+                <Pressable
+                  className="h-14 flex-row items-center gap-4 px-5 active:opacity-60"
+                  onPress={() =>
+                    confirmOwnedListingAction(
+                      listing.status === "sold" ? "active" : "sold",
+                    )
+                  }
+                  accessibilityRole="button"
+                >
+                  <IconCircleCheck
+                    size={21}
+                    color={foregroundColor}
+                    strokeWidth={2}
+                  />
+                  <Text className="text-base text-foreground">
+                    {listing.status === "sold"
+                      ? "Unmark as sold"
+                      : "Mark as sold"}
+                  </Text>
+                </Pressable>
+              )}
             {isListingOwner && (
               <>
                 <View className="h-px bg-border" />

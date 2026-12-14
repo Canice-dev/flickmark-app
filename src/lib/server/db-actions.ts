@@ -179,6 +179,28 @@ async function updateOwnedListingStatus(
   return listing ?? null;
 }
 
+/** Checks whether an authenticated user owns a listing. */
+export async function isListingOwner(
+  clerkUserId: string,
+  listingId: string,
+) {
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!owner) return false;
+
+  const [listing] = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(and(eq(listings.id, listingId), eq(listings.ownerId, owner.id)))
+    .limit(1);
+
+  return Boolean(listing);
+}
+
 /** Marks an authenticated user's listing as sold. */
 export function markListingAsSold(clerkUserId: string, listingId: string) {
   return updateOwnedListingStatus(clerkUserId, listingId, "sold");

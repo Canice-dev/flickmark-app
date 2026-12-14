@@ -2,8 +2,14 @@ import { ListingMap } from "@/components/ListingMap";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAuth } from "@clerk/expo";
 import { EvilIcons, Ionicons } from "@expo/vector-icons";
+import IconCircleCheck from "@tabler/icons-react-native/IconCircleCheck";
 import IconFlagFilled from "@tabler/icons-react-native/IconFlagFilled";
+import IconLink from "@tabler/icons-react-native/IconLink";
+import IconShare from "@tabler/icons-react-native/IconShare";
+import IconTrash from "@tabler/icons-react-native/IconTrash";
+import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
+import * as ExpoLinking from "expo-linking";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme, useUnstableNativeVariable } from "nativewind";
@@ -14,6 +20,7 @@ import {
   Animated,
   FlatList,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -90,6 +97,8 @@ export default function ListingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [hasReportedListing, setHasReportedListing] = useState(false);
   const [reportStatusLoading, setReportStatusLoading] = useState(false);
+  const [isListingOwner, setIsListingOwner] = useState(false);
+  const [actionMenuVisible, setActionMenuVisible] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [navigationVisible, setNavigationVisible] = useState(true);
@@ -132,13 +141,40 @@ export default function ListingDetailScreen() {
       const response = await fetch("/api/listings");
       if (!response.ok) throw new Error();
       const { listings } = (await response.json()) as { listings: Listing[] };
-      setListing(listings.find((item) => item.id === id) ?? null);
+      const foundListing = listings.find((item) => item.id === id) ?? null;
+      setListing(foundListing);
+
+      if (!foundListing) {
+        setIsListingOwner(false);
+        return;
+      }
+
+      try {
+        const token = await getToken();
+        if (!token) {
+          setIsListingOwner(false);
+          return;
+        }
+
+        const ownershipResponse = await fetch(
+          `/api/listings/${encodeURIComponent(id)}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        if (!ownershipResponse.ok) throw new Error();
+        const ownership = (await ownershipResponse.json()) as {
+          isOwner: boolean;
+        };
+        setIsListingOwner(ownership.isOwner);
+      } catch {
+        setIsListingOwner(false);
+      }
     } catch {
       setListing(null);
+      setIsListingOwner(false);
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [getToken, id]);
 
   useEffect(() => {
     void loadListing();
@@ -228,6 +264,88 @@ export default function ListingDetailScreen() {
         error instanceof Error ? error.message : "Please try again.",
       );
     }
+  };
+
+  const listingUrl = ExpoLinking.createURL(`/listing/${id}`);
+
+  const copyListingUrl = async () => {
+    try {
+      await Clipboard.setStringAsync(listingUrl);
+      setActionMenuVisible(false);
+    } catch {
+      Alert.alert("Unable to copy link", "Please try again.");
+    }
+  };
+
+  const shareListing = async () => {
+    if (!listing) return;
+
+    setActionMenuVisible(false);
+    try {
+      await Share.share({
+        title: listing.title,
+        message: `${listing.title} \u2014 ${formatPrice(listing.price)} in ${location}\n${listingUrl}`,
+      });
+    } catch {
+      Alert.alert("Unable to share listing", "Please try again.");
+    }
+  };
+
+  const updateOwnedListing = async (status: "sold" | "deleted") => {
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Please sign in and try again.");
+
+      const response = await fetch(`/api/listings/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status }),
+      });
+      const result = (await response.json()) as {
+        error?: string;
+        listing?: Listing;
+      };
+      if (!response.ok) {
+        throw new Error(result.error ?? "Unable to update listing.");
+      }
+
+      setActionMenuVisible(false);
+      if (status === "deleted") {
+        router.back();
+      } else {
+        setListing((current) =>
+          current ? { ...current, status: "sold" } : current,
+        );
+        Alert.alert("Marked as sold", "This listing is now marked as sold.");
+      }
+    } catch (error) {
+      Alert.alert(
+        "Unable to update listing",
+        error instanceof Error ? error.message : "Please try again.",
+      );
+    }
+  };
+
+  const confirmOwnedListingAction = (status: "sold" | "deleted") => {
+    setActionMenuVisible(false);
+    const isDelete = status === "deleted";
+    Alert.alert(
+      isDelete ? "Delete listing?" : "Mark listing as sold?",
+      isDelete
+        ? "This listing will be removed from discovery."
+        : "Buyers will see that this item has been sold.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: isDelete ? "Delete" : "Mark as sold",
+          style: isDelete ? "destructive" : "default",
+          onPress: () => void updateOwnedListing(status),
+        },
+      ],
+    );
   };
 
   const openUrl = async (url: string, message: string) => {
@@ -473,7 +591,9 @@ export default function ListingDetailScreen() {
                 <IconFlagFilled size={20} color={foregroundColor} />
               )}
               <Text className="ml-3 text-base font-medium text-foreground underline">
-                {hasReportedListing ? "Listing reported" : "Report this listing"}
+                {hasReportedListing
+                  ? "Listing reported"
+                  : "Report this listing"}
               </Text>
             </Pressable>
           </>
@@ -505,15 +625,15 @@ export default function ListingDetailScreen() {
         }}
       >
         <Pressable
-          className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+          className="h-12 w-12 items-center justify-center rounded-full bg-black/30"
           onPress={() => router.back()}
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={22} color="white" />
+          <Ionicons name="chevron-back" size={24} color="white" />
         </Pressable>
         <View className="flex-row gap-2">
           <Pressable
-            className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+            className="h-12 w-12 items-center justify-center rounded-full bg-black/30"
             onPress={() => void handleToggleFavorite()}
             accessibilityRole="button"
             accessibilityState={{ selected: saved }}
@@ -523,23 +643,92 @@ export default function ListingDetailScreen() {
           >
             <Ionicons
               name={saved ? "heart" : "heart-outline"}
-              size={20}
+              size={24}
               color={saved ? dangerColor : "white"}
             />
           </Pressable>
           <Pressable
-            className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
-            onPress={() =>
-              void Share.share({
-                message: `${listing.title} \u2014 ${formatPrice(listing.price)} in ${location}`,
-              })
-            }
-            accessibilityLabel="Share listing"
+            className="h-12 w-12 items-center justify-center rounded-full bg-black/30"
+            onPress={() => setActionMenuVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="More listing actions"
           >
-            <Ionicons name="share-social-outline" size={20} color="white" />
+            <Ionicons name="ellipsis-vertical" size={24} color="white" />
           </Pressable>
         </View>
       </Animated.View>
+      <Modal
+        visible={actionMenuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionMenuVisible(false)}
+        statusBarTranslucent
+      >
+        <View className="flex-1">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close listing actions"
+            className="absolute inset-0 bg-black/30"
+            onPress={() => setActionMenuVisible(false)}
+          />
+          <View
+            className="absolute overflow-hidden rounded-3xl border border-border bg-surface/90 shadow-2xl"
+            style={{
+              top: insets.top + 54,
+              right: 16,
+              width: Math.min(420, width * 0.58),
+            }}
+          >
+            <Pressable
+              className="h-14 flex-row items-center gap-4 px-5 active:opacity-60"
+              onPress={() => void copyListingUrl()}
+              accessibilityRole="button"
+            >
+              <IconLink size={21} color={foregroundColor} strokeWidth={2} />
+              <Text className="text-base text-foreground">
+                Copy listing URL
+              </Text>
+            </Pressable>
+            <Pressable
+              className="h-14 flex-row items-center gap-4 px-5 active:opacity-60"
+              onPress={() => void shareListing()}
+              accessibilityRole="button"
+            >
+              <IconShare size={21} color={foregroundColor} strokeWidth={2} />
+              <Text className="text-base text-foreground">
+                Share this listing
+              </Text>
+            </Pressable>
+            {isListingOwner && listing.status === "active" && (
+              <Pressable
+                className="h-14 flex-row items-center gap-4 px-5 active:opacity-60"
+                onPress={() => confirmOwnedListingAction("sold")}
+                accessibilityRole="button"
+              >
+                <IconCircleCheck
+                  size={21}
+                  color={foregroundColor}
+                  strokeWidth={2}
+                />
+                <Text className="text-base text-foreground">Mark as sold</Text>
+              </Pressable>
+            )}
+            {isListingOwner && (
+              <>
+                <View className="h-px bg-border" />
+                <Pressable
+                  className="h-14 flex-row items-center gap-4 px-5 active:opacity-60"
+                  onPress={() => confirmOwnedListingAction("deleted")}
+                  accessibilityRole="button"
+                >
+                  <IconTrash size={21} color={dangerColor} strokeWidth={2} />
+                  <Text className="text-base text-danger">Delete</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

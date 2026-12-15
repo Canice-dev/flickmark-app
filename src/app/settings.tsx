@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/expo";
+import * as Sentry from "@sentry/react-native";
 import IconBell from "@tabler/icons-react-native/IconBell";
 import IconBug from "@tabler/icons-react-native/IconBug";
 import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
@@ -219,7 +220,7 @@ export default function SettingsScreen() {
             icon={IconBug}
             iconStrokeWidth={2}
             label="Report a bug"
-            onPress={() => showComingSoon("Report a bug")}
+            onPress={() => Sentry.showFeedbackWidget()}
           />
         </SettingsSection>
 

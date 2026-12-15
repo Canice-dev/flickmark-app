@@ -12,6 +12,7 @@ Build a **functional demo** of Flick Mart: a native Android/iOS marketplace for 
 - Listing categories are stored as validated text, rather than in a separate table: Apartment, Self-Contained, Semi self-contained, Single room, Shop/Store, Land, Electronics, Item, or Others.
 - A shared listing form: one to six images, title, category, price, description, address, city, public latitude/longitude map pin, phone and WhatsApp contacts, and compliance confirmation. The first image is the cover image.
 - Listing creation limit of 15 per seller per Africa/Lagos calendar day and five active listings per seller.
+- Report submission limit of 20 per user per Africa/Lagos calendar day.
 - Listing states: active, paused, sold, deleted. Listings do not expire automatically.
 - Browse/search by keyword, category, price range, neighborhood/distance, newest-first; favorites.
 - Listing detail with call and WhatsApp buttons; WhatsApp has a prefilled message containing the listing title.
@@ -52,12 +53,14 @@ Neon is the source of truth. Clerk is the identity provider; store only `clerk_u
 | `favorites` | Unique pair of profile and listing; cascade delete with profile/listing. |
 | `reports` | Reporter, listing, reason category, optional detail, timestamps, review status. Reports remain operationally visible only while the underlying data exists. |
 | `users.listing_create_date` and `users.listing_create_count` | Atomically enforce the daily listing creation limit. |
+| `users.report_create_date` and `users.report_create_count` | Atomically enforce the daily report submission limit. |
 
 ### Validation and authorization
 
 - API routes derive the actor from a verified Clerk session; never trust a profile ID supplied by the app.
 - Only a listing owner can alter, pause, sell, or delete it.
 - Reject creates after 15 in the Africa/Lagos calendar day and publishes after five active listings.
+- Reject the 21st report submission in the Africa/Lagos calendar day.
 - Validate that one to six uploaded Cloudinary assets belong to the authenticated actor, plus field lengths, category values, Nigerian phone formats, finite coordinates, and a positive price server-side.
 - Account deletion runs server-side: delete Cloudinary assets first/with a recoverable job strategy, then cascade-delete Neon records and revoke/deactivate the Clerk account according to the Clerk-supported flow. Handle partial failure idempotently.
 
@@ -79,7 +82,7 @@ Neon is the source of truth. Clerk is the identity provider; store only `clerk_u
 - `POST /api/listings`, `GET/PATCH/DELETE /api/listings/:id`: create/manage listings with server-enforced limits and ownership.
 - `POST /api/uploads/signature`: authenticate the actor and return a short-lived Cloudinary upload signature and constrained upload parameters. The client uploads directly to Cloudinary, then sends the returned secure URLs and public IDs to `POST /api/listings`.
 - `POST/DELETE /api/favorites`: toggle/list favorites.
-- `POST /api/reports`: create a report with rate limiting and reason validation.
+- `POST /api/reports`: create a report with a 20-per-user daily limit and reason validation.
 - `GET/PATCH /api/profile`: profile completion and account data.
 - `POST /api/account/delete`: idempotent cascade-deletion workflow.
 
@@ -125,7 +128,7 @@ Use `.env.example` with variable names only. Commit neither secrets nor real URL
 
 1. Add reporting, compliant-listing confirmation, prohibited-items/safety content, Terms, and Privacy links.
 2. Implement account deletion with tested database cascades and Cloudinary cleanup; make retries safe.
-3. Add basic API rate limits for reports and upload-auth generation.
+3. Add basic API rate limits for upload-auth generation; reports are capped at 20 per user per day.
 
 ### Days 11–12 — hardening and demo readiness
 
@@ -146,6 +149,7 @@ Use `.env.example` with variable names only. Commit neither secrets nor real URL
 - A new user can complete Google, Apple, or email-code sign-in and cannot browse application screens unauthenticated.
 - A completed profile can create a listing with one to six valid Cloudinary-hosted images and a public map pin.
 - The API rejects a 16th daily create and a sixth active listing.
+- The API rejects a 21st daily report from the same user.
 - A buyer can find an active listing with search/filtering, save it, open its seller, call, and launch WhatsApp with the listing title prefilled.
 - Seller lifecycle actions change what buyers can discover; listings remain active until the seller changes their status.
 - A report records a valid queue item visible in the database dashboard.

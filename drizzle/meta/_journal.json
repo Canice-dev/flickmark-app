@@ -50,6 +50,13 @@
       "when": 1797345250738,
       "tag": "0006_add_daily_listing_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797346323300,
+      "tag": "0007_add_daily_report_limit",
+      "breakpoints": true
     }
   ]
 }

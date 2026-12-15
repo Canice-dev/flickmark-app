@@ -129,6 +129,15 @@ export async function POST(request: Request) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Unable to save report";
+    if (message === "Daily report limit reached") {
+      return Response.json(
+        {
+          error:
+            "You’ve reached your limit of 20 reports today. Try again tomorrow.",
+        },
+        { status: 429 },
+      );
+    }
     if (message === "Listing is unavailable") {
       return Response.json({ error: message }, { status: 404 });
     }

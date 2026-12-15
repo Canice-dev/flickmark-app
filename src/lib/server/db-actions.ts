@@ -5,6 +5,19 @@ import { analyticsEvents, favorites, listings, reports, users } from "./db/schem
 
 const listingOwner = alias(users, "listing_owner");
 const DAILY_LISTING_LIMIT = 15;
+const DAILY_REPORT_LIMIT = 20;
+
+function getLagosCalendarDate() {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const datePart = (type: "year" | "month" | "day") =>
+    dateParts.find((part) => part.type === type)?.value;
+  return `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+}
 
 const visibleListing = () => inArray(listings.status, ["active", "sold"]);
 
@@ -148,15 +161,7 @@ export async function createListing(
     throw new Error("Only sellers can create listings");
   }
 
-  const dateParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Africa/Lagos",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const datePart = (type: "year" | "month" | "day") =>
-    dateParts.find((part) => part.type === type)?.value;
-  const quotaDate = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+  const quotaDate = getLagosCalendarDate();
 
   // Update the per-user quota and insert the listing in one statement. The row
   // update serializes concurrent creates for this seller, and the statement
@@ -372,17 +377,34 @@ export async function createReport(
     throw new Error("Listing already reported");
   }
 
-  const [report] = await db
-    .insert(reports)
-    .values({
-      reporterId: reporter.id,
-      listingId: listing.id,
-      reason: input.reason,
-      detail: input.detail,
-    })
-    .returning({ id: reports.id });
+  const quotaDate = getLagosCalendarDate();
+  // Reserve a report slot and insert in one statement. Concurrent submissions
+  // serialize on the user's row; failed inserts roll the counter update back.
+  const result = await db.execute<{ id: string }>(sql`
+    WITH quota AS (
+      UPDATE "users"
+      SET "report_create_date" = ${quotaDate}::date,
+          "report_create_count" = CASE
+            WHEN "report_create_date" = ${quotaDate}::date
+              THEN "report_create_count" + 1
+            ELSE 1
+          END
+      WHERE "id" = ${reporter.id}
+        AND (
+          "report_create_date" IS DISTINCT FROM ${quotaDate}::date
+          OR "report_create_count" < ${DAILY_REPORT_LIMIT}
+        )
+      RETURNING "id"
+    )
+    INSERT INTO "reports" ("reporter_id", "listing_id", "reason", "detail")
+    SELECT quota."id", ${listing.id}, ${input.reason}, ${input.detail}
+    FROM quota
+    RETURNING "id"
+  `);
 
-  if (!report) throw new Error("Report could not be saved");
+  const report = result.rows[0];
+
+  if (!report) throw new Error("Daily report limit reached");
   return report;
 }
 

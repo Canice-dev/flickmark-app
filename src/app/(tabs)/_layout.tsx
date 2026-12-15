@@ -238,7 +238,6 @@ function TabsNavigator() {
         name="create"
         options={{
           title: "Create",
-          tabBarShowLabel: false,
           tabBarLabel: () => null,
           tabBarIcon: () => (
             <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">

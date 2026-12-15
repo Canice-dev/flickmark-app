@@ -54,7 +54,7 @@ export default function ListingMapScreen() {
       >
         <Pressable
           onPress={() => router.back()}
-          className="h-12 w-12 items-center justify-center rounded-full bg-surface shadow-lg"
+          className="h-12 w-12 items-center justify-center rounded-full bg-surface/70 shadow-lg"
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
@@ -64,7 +64,7 @@ export default function ListingMapScreen() {
             color={isDark ? "#EEEEF0" : "#161616"}
           />
         </Pressable>
-        <View className="min-w-0 flex-1 items-center rounded-full bg-surface px-4 py-3.5 shadow-lg">
+        <View className="min-w-0 flex-1 items-center rounded-full bg-surface/70 px-4 py-3.5 shadow-lg">
           <Text
             numberOfLines={1}
             className="ml-3 flex-1 text-lg text-foreground"

@@ -458,7 +458,7 @@ export default function FilterModal({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Close filters"
-                  className="h-11 w-11 items-center justify-center rounded-full bg-background"
+                  className="h-11 w-11 items-center justify-center rounded-full bg-background/45"
                   onPress={onClose}
                 >
                   <Ionicons name="close" size={21} color={closeColor} />
@@ -484,7 +484,7 @@ export default function FilterModal({
               keyboardShouldPersistTaps="handled"
               contentContainerClassName="pb-4"
             >
-              <View className="rounded-3xl bg-background p-4">
+              <View className="rounded-3xl bg-background/45 p-4">
                 <View className="flex-row items-start justify-between">
                   <View>
                     <Text className="text-base font-bold text-foreground">
@@ -566,7 +566,7 @@ export default function FilterModal({
                         key={item.value}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
-                        className={`min-h-10 justify-center rounded-full px-5 ${selected ? "bg-[#1ED760]" : "bg-background"}`}
+                        className={`min-h-10 justify-center rounded-full px-5 ${selected ? "bg-[#1ED760]" : "bg-background/45"}`}
                         onPress={() =>
                           setDraft((value) => ({
                             ...value,
@@ -594,10 +594,10 @@ export default function FilterModal({
                     ? `Show ${resultCount} ${resultCount === 1 ? "result" : "results"}`
                     : "No results found"
                 }
-                className="min-h-12 w-full items-center justify-center rounded-full bg-[#1ED760] px-5"
+                className="min-h-[53px] items-center justify-center rounded-full bg-primary"
                 onPress={applyFilters}
               >
-                <Text className="text-sm font-bold text-[#111111]">
+                <Text className="text-[17px] font-semibold tracking-[0.1px] text-background">
                   {resultCount > 0
                     ? `Show ${resultCount} ${resultCount === 1 ? "result" : "results"}`
                     : "No results found"}

@@ -316,9 +316,7 @@ export default function ListingDetailScreen() {
       if (status === "deleted") {
         router.back();
       } else {
-        setListing((current) =>
-          current ? { ...current, status } : current,
-        );
+        setListing((current) => (current ? { ...current, status } : current));
         Alert.alert(
           status === "sold" ? "Marked as sold" : "Listing available",
           status === "sold"
@@ -334,9 +332,7 @@ export default function ListingDetailScreen() {
     }
   };
 
-  const confirmOwnedListingAction = (
-    status: "active" | "sold" | "deleted",
-  ) => {
+  const confirmOwnedListingAction = (status: "active" | "sold" | "deleted") => {
     setActionMenuVisible(false);
     const isDelete = status === "deleted";
     const isUnmark = status === "active";
@@ -523,7 +519,7 @@ export default function ListingDetailScreen() {
                     height={280}
                   />
                   <View className="absolute left-3 right-3 top-3 flex-row items-center justify-between">
-                    <View className="h-12 flex-1 flex-row items-center rounded-full bg-surface px-4 shadow-sm">
+                    <View className="h-12 flex-1 flex-row items-center rounded-full bg-surface/70 px-4 shadow-sm">
                       <Ionicons
                         name="search"
                         size={18}
@@ -531,12 +527,12 @@ export default function ListingDetailScreen() {
                       />
                       <Text
                         numberOfLines={1}
-                        className="ml-3 flex-1 text-sm font-semibold text-muted"
+                        className="ml-3 flex-1 text-sm font-semibold text-foreground"
                       >
                         Explore this area
                       </Text>
                     </View>
-                    <View className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-surface shadow-sm">
+                    <View className="ml-3 h-12 w-12 items-center justify-center rounded-full bg-surface/70 shadow-sm">
                       <Ionicons
                         name="expand-outline"
                         size={19}

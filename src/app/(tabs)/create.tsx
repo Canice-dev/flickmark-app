@@ -80,8 +80,11 @@ export default function CreateScreen() {
   const isSynced = useUserStore((state) => state.isSynced);
   const [form, setForm] = useState<ListingForm>(initialForm);
   const [photos, setPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
+  const [isPickingPhotos, setIsPickingPhotos] = useState(false);
+  const [pendingPhotoLoads, setPendingPhotoLoads] = useState(0);
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
+  const isLoadingPhotos = isPickingPhotos || pendingPhotoLoads > 0;
 
   if (!isLoaded || (isSignedIn && !isSynced)) {
     return (
@@ -151,18 +154,22 @@ export default function CreateScreen() {
       return;
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsMultipleSelection: true,
-      selectionLimit: remainingSlots,
-      quality: 0.8,
-    });
+    setIsPickingPhotos(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: remainingSlots,
+        quality: 0.8,
+      });
 
-    if (!result.canceled) {
-      setPhotos((current) => [
-        ...current,
-        ...result.assets.slice(0, 6 - current.length),
-      ]);
+      if (!result.canceled) {
+        const selectedPhotos = result.assets.slice(0, remainingSlots);
+        setPendingPhotoLoads(selectedPhotos.length);
+        setPhotos((current) => [...current, ...selectedPhotos]);
+      }
+    } finally {
+      setIsPickingPhotos(false);
     }
   };
 
@@ -309,52 +316,69 @@ export default function CreateScreen() {
               {photos.length} / 6
             </Text>
           </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mt-4"
-          >
-            <View className="flex-row gap-3 pr-5">
-              <Pressable
-                accessibilityLabel="Add listing photos"
-                disabled={photos.length === 6}
-                onPress={() => void pickPhotos()}
-                className={`h-28 w-28 items-center justify-center rounded-3xl bg-surface ${photos.length === 6 ? "opacity-40" : ""}`}
+          <View className="mt-4 flex-row flex-wrap gap-3">
+            {photos.map((photo, index) => (
+              <View
+                key={`${photo.uri}-${index}`}
+                style={{ width: "30%", height: 112 }}
+                className="overflow-hidden rounded-3xl bg-primary-soft"
               >
-                <Ionicons
-                  name="camera-outline"
-                  size={21}
-                  color={isDark ? "#ffff" : "#191414"}
+                <Image
+                  source={{ uri: photo.uri }}
+                  className="h-full w-full"
+                  onLoadEnd={() =>
+                    setPendingPhotoLoads((current) => Math.max(0, current - 1))
+                  }
                 />
+                {index === 0 && (
+                  <View className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1">
+                    <Text className="text-[10px] font-semibold text-white">
+                      Cover image
+                    </Text>
+                  </View>
+                )}
+                <Pressable
+                  accessibilityLabel={`Remove photo ${index + 1}`}
+                  disabled={pendingPhotoLoads > 0}
+                  onPress={() =>
+                    setPhotos((current) =>
+                      current.filter((_, photoIndex) => photoIndex !== index),
+                    )
+                  }
+                  className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full bg-black/70"
+                >
+                  <Ionicons name="close" size={16} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            {(photos.length < 6 || isLoadingPhotos) && (
+              <Pressable
+                accessibilityLabel={
+                  isLoadingPhotos ? "Loading selected photos" : "Add listing photos"
+                }
+                disabled={isPosting || isLoadingPhotos}
+                onPress={() => void pickPhotos()}
+                style={{ width: "30%", height: 112 }}
+                className={`items-center justify-center rounded-3xl bg-surface ${isPosting || isLoadingPhotos ? "opacity-70" : ""}`}
+              >
+                {isLoadingPhotos ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={isDark ? "#EEEEF0" : "#161616"}
+                  />
+                ) : (
+                  <Ionicons
+                    name="camera-outline"
+                    size={21}
+                    color={isDark ? "#ffff" : "#191414"}
+                  />
+                )}
                 <Text className="mt-2 text-xs font-semibold text-foreground">
                   Add Photos
                 </Text>
               </Pressable>
-              {photos.map((photo, index) => (
-                <View
-                  key={`${photo.uri}-${index}`}
-                  className="h-28 w-28 overflow-hidden rounded-3xl bg-primary-soft"
-                >
-                  <Image
-                    source={{ uri: photo.uri }}
-                    className="h-full w-full"
-                  />
-                  <Pressable
-                    accessibilityLabel={`Remove photo ${index + 1}`}
-                    onPress={() =>
-                      setPhotos((current) =>
-                        current.filter((_, photoIndex) => photoIndex !== index),
-                      )
-                    }
-                    className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full bg-black/70"
-                  >
-                    <Ionicons name="close" size={16} color="#fff" />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+            )}
+          </View>
 
           <FormTextInput
             label="Title"

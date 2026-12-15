@@ -2,14 +2,14 @@ import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useUserStore } from "@/store/userStore";
 import { getFullName } from "@/utils/displayName";
 import { useAuth, useUser } from "@clerk/expo";
+import IconBook2 from "@tabler/icons-react-native/IconBook2";
 import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
 import IconCirclePlus from "@tabler/icons-react-native/IconCirclePlus";
 import IconCreditCard from "@tabler/icons-react-native/IconCreditCard";
-import IconFileText from "@tabler/icons-react-native/IconFileText";
-import IconHelp from "@tabler/icons-react-native/IconHelp";
+import IconFile from "@tabler/icons-react-native/IconFile";
+import IconHeadsetFilled from "@tabler/icons-react-native/IconHeadsetFilled";
 import IconLogout from "@tabler/icons-react-native/IconLogout";
 import IconSettings2 from "@tabler/icons-react-native/IconSettings2";
-import IconShieldLock from "@tabler/icons-react-native/IconShieldLock";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -24,6 +24,7 @@ type MenuItemProps = {
   label: string;
   onPress: () => void;
   destructive?: boolean;
+  iconStrokeWidth?: number;
 };
 
 const LEGAL_URL = "https://shopdeck-app.pages.dev";
@@ -62,6 +63,7 @@ function MenuItem({
   label,
   onPress,
   destructive = false,
+  iconStrokeWidth = 1.8,
 }: MenuItemProps) {
   const { colorScheme } = useColorScheme();
   const foregroundColor = useGlobalColor(
@@ -84,7 +86,7 @@ function MenuItem({
       <Icon
         size={22}
         color={destructive ? dangerColor : foregroundColor}
-        strokeWidth={1.8}
+        strokeWidth={iconStrokeWidth}
       />
       <Text
         className={`ml-4 flex-1 text-[15px] font-medium ${
@@ -240,12 +242,14 @@ export default function ProfileScreen() {
           <Text className="mb-2 text-base font-semibold text-muted">Legal</Text>
           <MenuGroup>
             <MenuItem
-              icon={IconFileText}
+              icon={IconBook2}
+              iconStrokeWidth={2}
               label="Terms of Service"
               onPress={() => void openLegalPage(TERMS_URL)}
             />
             <MenuItem
-              icon={IconShieldLock}
+              icon={IconFile}
+              iconStrokeWidth={2}
               label="Privacy Policy"
               onPress={() => void openLegalPage(PRIVACY_URL)}
             />
@@ -258,7 +262,7 @@ export default function ProfileScreen() {
           </Text>
           <MenuGroup>
             <MenuItem
-              icon={IconHelp}
+              icon={IconHeadsetFilled}
               label="Help & Support"
               onPress={() => showComingSoon("Help & Support")}
             />

@@ -1,9 +1,8 @@
 import { useAuth } from "@clerk/expo";
 import IconBell from "@tabler/icons-react-native/IconBell";
+import IconBug from "@tabler/icons-react-native/IconBug";
 import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
 import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
-import IconHelp from "@tabler/icons-react-native/IconHelp";
-import IconPalette from "@tabler/icons-react-native/IconPalette";
 import IconTrash from "@tabler/icons-react-native/IconTrash";
 import IconUser from "@tabler/icons-react-native/IconUser";
 import { useRouter } from "expo-router";
@@ -29,6 +28,7 @@ type SettingsItemProps = {
   destructive?: boolean;
   disabled?: boolean;
   trailing?: React.ReactNode;
+  iconStrokeWidth?: number;
 };
 
 function toHexColor(channels: unknown, fallback: string) {
@@ -66,6 +66,7 @@ function SettingsItem({
   destructive = false,
   disabled = false,
   trailing,
+  iconStrokeWidth = 1.8,
 }: SettingsItemProps) {
   const { colorScheme } = useColorScheme();
   const foregroundColor = useGlobalColor(
@@ -86,7 +87,7 @@ function SettingsItem({
       disabled={disabled}
       onPress={onPress}
     >
-      <Icon size={22} color={iconColor} strokeWidth={1.8} />
+      <Icon size={22} color={iconColor} strokeWidth={iconStrokeWidth} />
       <Text
         className={`ml-3 flex-1 text-[15px] font-medium ${
           destructive ? "text-danger" : "text-foreground"
@@ -211,18 +212,14 @@ export default function SettingsScreen() {
             label="Notifications"
             onPress={() => showComingSoon("Notifications")}
           />
-          <SettingsItem
-            icon={IconPalette}
-            label="Appearance"
-            onPress={() => showComingSoon("Appearance")}
-          />
         </SettingsSection>
 
         <SettingsSection title="Security">
           <SettingsItem
-            icon={IconHelp}
-            label="Contact support"
-            onPress={() => showComingSoon("Contact support")}
+            icon={IconBug}
+            iconStrokeWidth={2}
+            label="Report a bug"
+            onPress={() => showComingSoon("Report a bug")}
           />
         </SettingsSection>
 

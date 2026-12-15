@@ -6,6 +6,7 @@ import { analyticsEvents, favorites, listings, reports, users } from "./db/schem
 const listingOwner = alias(users, "listing_owner");
 const DAILY_LISTING_LIMIT = 15;
 const DAILY_REPORT_LIMIT = 20;
+const DAILY_UPLOAD_SIGNATURE_LIMIT = 25;
 
 function getLagosCalendarDate() {
   const dateParts = new Intl.DateTimeFormat("en-US", {
@@ -106,6 +107,37 @@ export async function syncUser(input: SyncUserInput) {
   }
 
   return createdUser;
+}
+
+/** Reserves one daily Cloudinary upload-signature request for a user. */
+export async function consumeUploadSignature(clerkUserId: string) {
+  const quotaDate = getLagosCalendarDate();
+  const result = await db.execute<{ id: string }>(sql`
+    UPDATE "users"
+    SET "upload_signature_date" = ${quotaDate}::date,
+        "upload_signature_count" = CASE
+          WHEN "upload_signature_date" = ${quotaDate}::date
+            THEN "upload_signature_count" + 1
+          ELSE 1
+        END
+    WHERE "clerk_user_id" = ${clerkUserId}
+      AND (
+        "upload_signature_date" IS DISTINCT FROM ${quotaDate}::date
+        OR "upload_signature_count" < ${DAILY_UPLOAD_SIGNATURE_LIMIT}
+      )
+    RETURNING "id"
+  `);
+
+  if (result.rows[0]) return true;
+
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.clerkUserId, clerkUserId))
+    .limit(1);
+
+  if (!user) throw new Error("User profile was not found");
+  return false;
 }
 
 /** Permanently deletes a user and all records that reference them with cascade rules. */

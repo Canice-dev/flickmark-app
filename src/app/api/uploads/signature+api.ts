@@ -1,4 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
+import { consumeUploadSignature } from "@/lib/server/db-actions";
 
 const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -49,6 +50,30 @@ export async function POST(request: Request) {
   }
 
   const { userId } = requestState.toAuth();
+  try {
+    const allowed = await consumeUploadSignature(userId);
+    if (!allowed) {
+      return Response.json(
+        {
+          error:
+            "You’ve reached your limit of 25 upload requests today. Try again tomorrow.",
+        },
+        { status: 429 },
+      );
+    }
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "User profile was not found"
+    ) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
+    return Response.json(
+      { error: "Unable to authorize image upload" },
+      { status: 500 },
+    );
+  }
+
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = `flick-mart/listings/${userId}`;
   const tags = `flick-mart-listing,owner-${userId}`;

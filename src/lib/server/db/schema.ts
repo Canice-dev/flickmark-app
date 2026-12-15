@@ -39,6 +39,8 @@ export const users = pgTable(
     listingCreateCount: integer("listing_create_count").notNull().default(0),
     reportCreateDate: date("report_create_date", { mode: "string" }),
     reportCreateCount: integer("report_create_count").notNull().default(0),
+    uploadSignatureDate: date("upload_signature_date", { mode: "string" }),
+    uploadSignatureCount: integer("upload_signature_count").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

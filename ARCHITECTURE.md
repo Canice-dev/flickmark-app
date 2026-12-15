@@ -14,7 +14,6 @@ Expo Router API routes (same repository; deployed server)
   |-- verifies Clerk identity and enforces authorization
   |-- Drizzle ORM ------------------------------> Neon Postgres
   |-- short-lived upload credentials ----------> ImageKit
-  |-- allowlisted product events --------------> Analytics store/provider (TBD)
   |
   +--> returns only public/authorized data to the app
 
@@ -41,7 +40,7 @@ The mobile app is an untrusted client. It never has database credentials, ImageK
 | Image storage/CDN | ImageKit | Planned | Direct signed listing-photo uploads, transformations, and delivery URLs. |
 | Mapping | Cross-platform native map solution (decision required) | Planned | Pin selection and listing-map display. |
 | External contact | WhatsApp deep link and phone dialer | Planned | Buyer-to-seller contact outside Flick Mart. |
-| Analytics | Privacy-conscious event tracking provider (TBD) | Planned | Aggregate product events only; no private contact content. |
+| Analytics | None for the demo | Deferred | Product usage tracking can be reconsidered after the demo. |
 | Error monitoring | Sentry or equivalent | Deferred to v2 | Production crash and API-error monitoring. |
 | Package management | npm / `npx expo install` | Existing | Install Expo-compatible dependency versions. |
 | Builds and distribution | Expo development builds; EAS configuration | Planned | Two-week demo distribution to Android/iOS testers. |
@@ -113,7 +112,7 @@ This layout is a target structure; it should be introduced incrementally rather 
 
 ### Neon responsibilities
 
-- Stores profiles, categories, listings, images, favorites, reports, lifecycle information, and analytics events.
+- Stores profiles, categories, listings, images, favorites, reports, and lifecycle information.
 - Is the sole application-data source of truth.
 - Is reachable only from server-side code using a least-privilege connection string.
 
@@ -148,7 +147,7 @@ This layout is a target structure; it should be introduced incrementally rather 
 - Return predictable error objects with a stable machine-readable code and user-safe message.
 - Use cursor pagination for listing feeds.
 - Make `POST /api/account/delete` and external cleanup retry-safe; external operations can fail after database work succeeds.
-- Rate-limit high-abuse endpoints: listing create, upload authorization, report, sign-in-adjacent callbacks where applicable, and analytics events.
+- Rate-limit high-abuse endpoints: listing create, upload authorization, report, and sign-in-adjacent callbacks where applicable.
 
 ## Security and secret management
 
@@ -184,7 +183,7 @@ Expo development/internal build
 
 For the demo, capture structured server logs with request ID, route, response code, latency, safe actor reference, and safe error code. Do not include secrets or private message contents.
 
-Product analytics records only allowlisted events: authentication completion, listing creation, search, favorite, view, WhatsApp/call tap, and report. It must not capture call/WhatsApp content.
+Product analytics and event tracking are deferred for the demo.
 
 Sentry is deliberately deferred to v2. Before any public production launch, add mobile crash reporting, server error monitoring, alerting, and a protected moderation workflow.
 

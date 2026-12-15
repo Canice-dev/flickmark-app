@@ -1,8 +1,8 @@
 import { useTabBarScroll } from "@/hooks/useTabBarScroll";
 import { useUserStore } from "@/store/userStore";
 import { useAuth } from "@clerk/expo";
-import * as Sentry from "@sentry/react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Sentry from "@sentry/react-native";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
@@ -354,7 +354,9 @@ export default function CreateScreen() {
             {(photos.length < 6 || isLoadingPhotos) && (
               <Pressable
                 accessibilityLabel={
-                  isLoadingPhotos ? "Loading selected photos" : "Add listing photos"
+                  isLoadingPhotos
+                    ? "Loading selected photos"
+                    : "Add listing photos"
                 }
                 disabled={isPosting || isLoadingPhotos}
                 onPress={() => void pickPhotos()}
@@ -511,12 +513,12 @@ export default function CreateScreen() {
           <Pressable
             disabled={isPosting}
             onPress={() => void postListing()}
-            className={`mt-3 mb-3 min-h-12 items-center justify-center rounded-full bg-foreground ${isPosting ? "opacity-60" : ""}`}
+            className={`min-h-[53px] items-center mt-3 justify-center rounded-full bg-primary ${isPosting ? "opacity-60" : ""}`}
           >
             {isPosting ? (
               <ActivityIndicator color={isDark ? "#080809" : "#F7F7F8"} />
             ) : (
-              <Text className="text-base font-semibold text-background">
+              <Text className="text-[17px] font-semibold tracking-[0.1px] text-background">
                 Post listing
               </Text>
             )}

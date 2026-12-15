@@ -1,6 +1,8 @@
 import {
   boolean,
+  date,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -33,6 +35,8 @@ export const users = pgTable(
     displayName: varchar("display_name", { length: 100 }),
     profileImageUrl: text("profile_image_url"),
     isSeller: boolean("is_seller").notNull().default(false),
+    listingCreateDate: date("listing_create_date", { mode: "string" }),
+    listingCreateCount: integer("listing_create_count").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -11,11 +11,11 @@ Build a **functional demo** of Flick Mart: a native Android/iOS marketplace for 
 - Seller profile: display name and profile photo required before publishing.
 - Listing categories are stored as validated text, rather than in a separate table: Apartment, Self-Contained, Semi self-contained, Single room, Shop/Store, Land, Electronics, Item, or Others.
 - A shared listing form: one to six images, title, category, price, description, address, city, public latitude/longitude map pin, phone and WhatsApp contacts, and compliance confirmation. The first image is the cover image.
-- Listing creation limit of five per seller per day and five active listings per seller.
+- Listing creation limit of 15 per seller per Africa/Lagos calendar day and five active listings per seller.
 - Listing states: active, paused, sold, deleted. Listings do not expire automatically.
 - Browse/search by keyword, category, price range, neighborhood/distance, newest-first; favorites.
 - Listing detail with call and WhatsApp buttons; WhatsApp has a prefilled message containing the listing title.
-- Reporting, analytics events, legal/safety content, and account deletion that removes the account’s listings, photos, favorites, and related data.
+- Reporting, legal/safety content, and account deletion that removes the account’s listings, photos, favorites, and related data.
 - Expo Router API routes, Neon Postgres, Drizzle, Cloudinary signed uploads, and an interactive map.
 
 ### Explicitly deferred
@@ -23,6 +23,7 @@ Build a **functional demo** of Flick Mart: a native Android/iOS marketplace for 
 - In-app payments, checkout, orders, delivery, and chat.
 - Tailored category-specific forms and filters (the shared form supersedes the earlier tailored-fields request for this demo).
 - Push/email expiry reminders, subscriptions, promoted listings, automated moderation, a dedicated admin UI, Sentry, and production launch hardening.
+- Product analytics and event tracking.
 
 ## 2. Confirmed technical baseline
 
@@ -33,15 +34,9 @@ Build a **functional demo** of Flick Mart: a native Android/iOS marketplace for 
 - Media: Cloudinary direct signed uploads using short-lived, server-generated upload signatures. Never expose the Cloudinary API secret to the app.
 - Maps: Google Maps was selected. See the decision gate below before implementation.
 
-## 3. Required decision gate: cross-platform map implementation
+## 3. Map implementation
 
-Expo SDK 57 documents `expo-maps` as alpha, unavailable in Expo Go, and Google Maps only on Android (iOS uses Apple Maps). This does not meet a literal “Google Maps on iOS and Android” requirement.
-
-On Day 2, choose one path and record it in the README:
-
-1. **Recommended demo path:** use `expo-maps` with Google Maps on Android and Apple Maps on iOS; require a development build. The listing coordinate model and UI behavior remain the same.
-2. Use a maintained third-party cross-platform map library that supports Google Maps on iOS, after verifying Expo SDK 57 compatibility and native configuration.
-3. If map configuration blocks the demo, temporarily use a coordinate/address input and open the listing location in the device map app. This is a demo fallback, not the desired product experience.
+The demo uses an OpenStreetMap map embed inside a WebView to display listing coordinates. The map screen also provides links to open the location in Google Maps for directions. This implementation is accepted for the demo; Expo Maps is not required. Sellers currently enter coordinates in the listing form rather than selecting a pin on the map.
 
 Do not request device location permission unless implementing a “near me” control. Sellers can select a pin manually; buyers can use the stored pin for distance filtering without granting location access.
 
@@ -56,14 +51,13 @@ Neon is the source of truth. Clerk is the identity provider; store only `clerk_u
 | `listings.image_urls` | Required PostgreSQL `text[]` of one to six ordered Cloudinary secure delivery URLs. The first URL is the cover image. Cloudinary public IDs are derived and validated from the signed upload response before a listing is created. |
 | `favorites` | Unique pair of profile and listing; cascade delete with profile/listing. |
 | `reports` | Reporter, listing, reason category, optional detail, timestamps, review status. Reports remain operationally visible only while the underlying data exists. |
-| `analytics_events` | Event name, anonymous/session or actor reference as permitted, listing/category-text context, timestamp; never store WhatsApp/call contents. |
-| `listing_creation_events` or queryable timestamps | Supports five-created-per-day enforcement. |
+| `users.listing_create_date` and `users.listing_create_count` | Atomically enforce the daily listing creation limit. |
 
 ### Validation and authorization
 
 - API routes derive the actor from a verified Clerk session; never trust a profile ID supplied by the app.
-- Only a listing owner can alter, pause, sell, delete, or renew it.
-- Reject creates after five in the current rolling/calendar day and publishes after five active listings.
+- Only a listing owner can alter, pause, sell, or delete it.
+- Reject creates after 15 in the Africa/Lagos calendar day and publishes after five active listings.
 - Validate that one to six uploaded Cloudinary assets belong to the authenticated actor, plus field lengths, category values, Nigerian phone formats, finite coordinates, and a positive price server-side.
 - Account deletion runs server-side: delete Cloudinary assets first/with a recoverable job strategy, then cascade-delete Neon records and revoke/deactivate the Clerk account according to the Clerk-supported flow. Handle partial failure idempotently.
 
@@ -88,7 +82,6 @@ Neon is the source of truth. Clerk is the identity provider; store only `clerk_u
 - `POST /api/reports`: create a report with rate limiting and reason validation.
 - `GET/PATCH /api/profile`: profile completion and account data.
 - `POST /api/account/delete`: idempotent cascade-deletion workflow.
-- `POST /api/events`: allowlisted analytics events only.
 
 Use route-specific loading, empty, retry, and error states. Make mutation responses return the authoritative record so the client can update local UI without guessing.
 
@@ -111,7 +104,7 @@ Use `.env.example` with variable names only. Commit neither secrets nor real URL
 1. Read the Expo SDK 57 versioned docs before code changes; install packages through `npx expo install` to preserve SDK compatibility.
 2. Create the environment-variable contract and organization-owned service projects.
 3. Change Expo configuration for server output/API deployment and establish the server origin strategy.
-4. Complete the map decision gate on physical Android/iOS development builds.
+4. Keep the existing OpenStreetMap WebView implementation; no Expo Maps setup is required for the demo.
 5. Add Drizzle configuration, initial migration, category validation, and a Neon connection test through an API route.
 6. Add Clerk provider, protected route structure, and sign-in flow for the three chosen methods.
 
@@ -126,14 +119,13 @@ Use `.env.example` with variable names only. Commit neither secrets nor real URL
 
 1. Implement listing feed, pagination, category browsing, keyword and price filters, newest-first sort, and empty/error states.
 2. Implement listing detail, image carousel, public seller profile, map preview, favorite toggle, WhatsApp deep link, and phone deep link.
-3. Add seller dashboard with edit, pause, mark-sold, delete, and renew operations; calculate/display expiry status.
+3. Add seller dashboard with edit, pause, mark-sold, and delete operations.
 
 ### Days 9–10 — trust, privacy, and completion
 
 1. Add reporting, compliant-listing confirmation, prohibited-items/safety content, Terms, and Privacy links.
-2. Add allowlisted analytics events and verify no contact-message contents or secrets are logged.
-3. Implement account deletion with tested database cascades and Cloudinary cleanup; make retries safe.
-4. Add basic API rate limits for listing creation, reports, upload-auth generation, and events.
+2. Implement account deletion with tested database cascades and Cloudinary cleanup; make retries safe.
+3. Add basic API rate limits for reports and upload-auth generation.
 
 ### Days 11–12 — hardening and demo readiness
 
@@ -153,7 +145,7 @@ Use `.env.example` with variable names only. Commit neither secrets nor real URL
 
 - A new user can complete Google, Apple, or email-code sign-in and cannot browse application screens unauthenticated.
 - A completed profile can create a listing with one to six valid Cloudinary-hosted images and a public map pin.
-- The API rejects a sixth daily create and a sixth active listing.
+- The API rejects a 16th daily create and a sixth active listing.
 - A buyer can find an active listing with search/filtering, save it, open its seller, call, and launch WhatsApp with the listing title prefilled.
 - Seller lifecycle actions change what buyers can discover; listings remain active until the seller changes their status.
 - A report records a valid queue item visible in the database dashboard.

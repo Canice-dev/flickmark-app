@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "./db/client";
 import { analyticsEvents, favorites, listings, reports, users } from "./db/schema";
 
 const listingOwner = alias(users, "listing_owner");
+const DAILY_LISTING_LIMIT = 15;
 
 const visibleListing = () => inArray(listings.status, ["active", "sold"]);
 
@@ -147,10 +148,64 @@ export async function createListing(
     throw new Error("Only sellers can create listings");
   }
 
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const datePart = (type: "year" | "month" | "day") =>
+    dateParts.find((part) => part.type === type)?.value;
+  const quotaDate = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+
+  // Update the per-user quota and insert the listing in one statement. The row
+  // update serializes concurrent creates for this seller, and the statement
+  // rolls back the counter update if the listing insert fails.
+  const result = await db.execute<{ id: string }>(sql`
+    WITH quota AS (
+      UPDATE "users"
+      SET "listing_create_date" = ${quotaDate}::date,
+          "listing_create_count" = CASE
+            WHEN "listing_create_date" = ${quotaDate}::date
+              THEN "listing_create_count" + 1
+            ELSE 1
+          END
+      WHERE "id" = ${owner.id}
+        AND (
+          "listing_create_date" IS DISTINCT FROM ${quotaDate}::date
+          OR "listing_create_count" < ${DAILY_LISTING_LIMIT}
+        )
+      RETURNING "id"
+    )
+    INSERT INTO "listings" (
+      "owner_id", "category", "title", "image_urls", "description",
+      "price", "address", "city", "latitude", "longitude",
+      "contact_phone", "contact_whatsapp"
+    )
+    SELECT
+      quota."id", ${input.category}, ${input.title},
+      ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(input.imageUrls)}::jsonb)),
+      ${input.description}, ${input.price}, ${input.address}, ${input.city},
+      ${input.latitude}, ${input.longitude}, ${input.contactPhone},
+      ${input.contactWhatsapp}
+    FROM quota
+    RETURNING "id"
+  `);
+
+  const listingId = result.rows[0]?.id;
+  if (!listingId) {
+    throw new Error("Daily listing limit reached");
+  }
+
   const [listing] = await db
-    .insert(listings)
-    .values({ ...input, ownerId: owner.id })
-    .returning();
+    .select()
+    .from(listings)
+    .where(eq(listings.id, listingId))
+    .limit(1);
+
+  if (!listing) {
+    throw new Error("Listing could not be loaded after creation");
+  }
 
   return listing;
 }

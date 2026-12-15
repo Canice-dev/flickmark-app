@@ -140,6 +140,13 @@ export async function POST(request: Request) {
 
     return Response.json({ listing }, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === "Daily listing limit reached") {
+      return Response.json(
+        { error: "You've reached your limit of 15 listings today. Try again tomorrow." },
+        { status: 429 },
+      );
+    }
+
     if (error instanceof Error && error.message === "Only sellers can create listings") {
       return Response.json({ error: error.message }, { status: 403 });
     }
